@@ -1,0 +1,38 @@
+import type { Conversation, Settings, ThemeMode } from '../types';
+
+export function loadJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (parsed === null || parsed === undefined) return fallback;
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveJSON(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or unavailable — non-fatal
+  }
+}
+
+export function loadSettings(): Settings {
+  const s = loadJSON<Partial<Settings>>('wc:settings', {});
+  return {
+    theme: (['light', 'dark', 'christmas', 'halloween'] as ThemeMode[]).includes(s.theme as ThemeMode)
+      ? (s.theme as ThemeMode)
+      : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    complexity: s.complexity === 'simple' || s.complexity === 'detailed' ? s.complexity : 'normal',
+  };
+}
+
+export function loadConversations(): Conversation[] {
+  const convos = loadJSON<Conversation[]>('wc:conversations', []);
+  return Array.isArray(convos)
+    ? convos.filter((c) => c && typeof c.id === 'string' && Array.isArray(c.messages))
+    : [];
+}

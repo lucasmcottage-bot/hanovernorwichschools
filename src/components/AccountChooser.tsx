@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { Mail, UserRound, Loader2, ArrowLeft, ShieldCheck } from 'lucide-react';
+import NexusLogo from './NexusLogo';
+import { signInEmail, signUpEmail, type AuthResult } from '../lib/auth';
+
+interface Props {
+  onSignedIn: (email: string) => void;
+  onGuest: () => void;
+  onBack: () => void;
+}
+
+type Mode = 'choose' | 'signin' | 'signup';
+
+export default function AccountChooser({ onSignedIn, onGuest, onBack }: Props) {
+  const [mode, setMode] = useState<Mode>('choose');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const result: AuthResult = mode === 'signin' ? await signInEmail(email.trim(), password) : await signUpEmail(email.trim(), password);
+    setBusy(false);
+    if (result.ok) {
+      onSignedIn(result.email);
+    } else if (result.message.startsWith('Almost there')) {
+      setNotice(result.message);
+      setPassword('');
+    } else {
+      setError(result.message);
+    }
+  };
+
+  const goMode = (m: Mode) => {
+    setMode(m);
+    setError(null);
+    setNotice(null);
+    setPassword('');
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4" style={{ background: 'var(--bg)' }}>
+      <div
+        className="rise-in w-full max-w-sm rounded-3xl border p-8 text-center"
+        style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}
+      >
+        <div className="mx-auto mb-5 flex justify-center">
+          <NexusLogo size={56} />
+        </div>
+
+        {mode === 'choose' && (
+          <>
+            <h1 className="text-xl font-bold tracking-tight">You're in</h1>
+            <p className="mt-1.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Save your chats across devices with an email account, or continue without one.
+            </p>
+            <div className="mt-6 space-y-3">
+              <button className="btn-primary w-full !py-3" onClick={() => goMode('signup')}>
+                <span className="flex items-center justify-center gap-2">
+                  <Mail size={16} /> Create an account
+                </span>
+              </button>
+              <button
+                className="btn-primary w-full !py-3"
+                style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
+                onClick={() => goMode('signin')}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  <UserRound size={16} /> I already have an account
+                </span>
+              </button>
+              <button className="btn-ghost w-full !py-2.5" onClick={onGuest}>
+                Continue without an account
+              </button>
+            </div>
+            <p className="mt-5 flex items-center justify-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <ShieldCheck size={13} /> You can add or remove accounts later in Settings.
+            </p>
+          </>
+        )}
+
+        {(mode === 'signin' || mode === 'signup') && (
+          <>
+            <h1 className="text-xl font-bold tracking-tight">
+              {mode === 'signin' ? 'Welcome back' : 'Create your account'}
+            </h1>
+            <p className="mt-1.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              {mode === 'signin'
+                ? 'Sign in to keep your chats saved to your account.'
+                : 'Pick an email and a password (at least 6 characters).'}
+            </p>
+            <form onSubmit={submit} className="mt-6 space-y-4 text-left">
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="input-base"
+                aria-label="Email address"
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="input-base"
+                aria-label="Password"
+              />
+              {error && (
+                <p className="rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: 'var(--bg-tertiary)', color: 'var(--danger)' }}>
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p className="rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: 'var(--bg-tertiary)', color: 'var(--accent)' }}>
+                  {notice}
+                </p>
+              )}
+              <button type="submit" className="btn-primary w-full !py-3" disabled={busy}>
+                {busy ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 size={16} className="spinner" /> {mode === 'signin' ? 'Signing in…' : 'Creating…'}
+                  </span>
+                ) : mode === 'signin' ? (
+                  'Sign in'
+                ) : (
+                  'Create account'
+                )}
+              </button>
+              <div className="flex items-center justify-between text-sm">
+                <button type="button" className="btn-ghost" onClick={() => goMode('choose')}>
+                  <ArrowLeft size={14} /> Back
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => goMode(mode === 'signin' ? 'signup' : 'signin')}
+                >
+                  {mode === 'signin' ? 'Need an account?' : 'Have an account?'}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

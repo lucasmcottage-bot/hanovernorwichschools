@@ -1,0 +1,13 @@
+{
+  "projectId": "73439500",
+  "functions": {
+    "delete-account": {
+      "hasChanged": false,
+      "hash": "aa035126d7be988302fc295ce4c245d68f45c7039e9e6ddba75de4e6dc3c5003"
+    },
+    "gemini-chat": {
+      "hasChanged": false,
+      "hash": "9a9655c4e16763ffd77e5fc1e34457a4c74cd86aae698bc4d5b2d37545a3d1fd"
+    }
+  }
+}
