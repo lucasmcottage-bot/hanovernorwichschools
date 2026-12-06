@@ -54,7 +54,6 @@ export default function Calculator({initialExpr,phoneLayout=false}:{initialExpr?
  const pointers=useRef(new Map<number,{x:number;y:number}>());
  const pinch=useRef<{distance:number;scale:number;worldX:number;worldY:number}|null>(null);
  const [phonePanel,setPhonePanel]=useState<'both'|'graph'|'expressions'>('both');
- const [phoneKeyboard,setPhoneKeyboard]=useState(false);
  const endPointer=(e:React.PointerEvent<HTMLCanvasElement>)=>{
    pointers.current.delete(e.pointerId);drag.current=null;moving.current=null;
    if(pointers.current.size<2)pinch.current=null;
