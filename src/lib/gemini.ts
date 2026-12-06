@@ -113,7 +113,7 @@ export async function streamChat(
     if (res.status === 429) {
       code = 'QUOTA';
       msg =
-        'The free Gemini quota has run out for now. The free tier allows a limited number of messages per minute and per day — please try again later. No paid calls are ever made.';
+        'The Gemini usage limit has been reached for now. Please wait a bit and try again.';
     }
     throw new ApiError(msg, code);
   }
