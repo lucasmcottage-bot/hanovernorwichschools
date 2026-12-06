@@ -309,9 +309,9 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
-      {showSnow && <Snowfall />}
-      {showSpooks && <Spookfall />}
+    <div className="nexus-scenery flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
+      {showSnow && settings.animations && <Snowfall />}
+      {showSpooks && settings.animations && <Spookfall />}
 
       {/* Desktop sidebar */}
       <aside className="hidden w-72 shrink-0 border-r lg:block" style={{ borderColor: 'var(--border)' }}>
@@ -364,7 +364,8 @@ export default function App() {
       )}
 
       {/* Main */}
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="scenery-main relative isolate flex min-w-0 flex-1 flex-col">
+        <Scenery theme={settings.theme} />
         {/* Mobile top bar */}
         <header
           className="flex items-center gap-3 border-b px-4 py-2.5 lg:hidden"
@@ -427,7 +428,7 @@ export default function App() {
 function Snowfall() {
   const flakes = useMemo(
     () =>
-      Array.from({ length: 24 }, (_, i) => ({
+      Array.from({ length: 12 }, (_, i) => ({
         id: i,
         left: Math.random() * 100,
         size: 8 + Math.random() * 12,
@@ -460,7 +461,7 @@ function Snowfall() {
 function Spookfall() {
   const icons = useMemo(
     () =>
-      Array.from({ length: 14 }, (_, i) => ({
+      Array.from({ length: 6 }, (_, i) => ({
         id: i,
         left: Math.random() * 100,
         size: 14 + Math.random() * 14,
@@ -488,4 +489,16 @@ function Spookfall() {
       ))}
     </div>
   );
+}
+
+function Scenery({theme}:{theme:Settings['theme']}){
+ const trees=(color:string,positions:number[])=>positions.map((x,i)=>{const h=90+(i*47)%150;return <g key={x} transform={`translate(${x} 420) scale(${h/180})`} fill={color}><path d="M-7 0V-30H7V0Z"/><path d="M0 -180L-40 -110H-22L-58 -65H-33L-76 -15H76L33 -65H58L22 -110H40Z"/>{theme==='christmas'&&<g fill="#e5c66d"><circle cx="-14" cy="-92" r="3"/><circle cx="24" cy="-47" r="4"/><circle cx="-34" cy="-30" r="3"/><path d="M0 -190l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></g>}</g>});
+ return <div aria-hidden="true" className="scenery-art"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+ {(theme==='christmas'||theme==='forest')&&<><path fill={theme==='christmas'?'#789d9a':'#537c60'} opacity=".3" d="M0 330Q180 260 390 350T790 320T1200 310V420H0Z"/>{trees(theme==='christmas'?'#86b6a0':'#71a784',[20,105,190,1030,1120,1190])}{theme==='christmas'&&<><path fill="#dcece8" opacity=".6" d="M0 400Q180 375 400 410T800 405T1200 390V420H0Z"/><g fill="#e8d29a">{Array.from({length:22},(_,i)=><circle key={i} cx={(i*173)%1200} cy={25+(i*67)%190} r={i%3+1}/>)}</g></>}</>}
+ {theme==='ocean'&&<g fill="none" stroke="#55bce3" strokeWidth="2">{[0,1,2,3,4].map(i=><path key={i} opacity={.7-i*.1} d={`M-40 ${300+i*25} Q150 ${230+i*25} 340 ${300+i*25} T720 ${300+i*25} T1100 ${300+i*25} T1480 ${300+i*25}`}/>)}</g>}
+ {theme==='midnight'&&<g fill="#d8d4ff">{Array.from({length:48},(_,i)=><circle key={i} cx={(i*137+19)%1200} cy={(i*83+11)%390} r={i%4===0?2:1} opacity={.3+(i%5)*.15}/>)}<circle cx="1080" cy="90" r="40" fill="#b9b0ed"/></g>}
+ {theme==='sunset'&&<><circle cx="1020" cy="235" r="90" fill="#ffc08a"/><path fill="#d58c88" d="M0 420V350L150 270 320 360 480 290 680 380 870 285 1200 365V420Z"/><path fill="#9d657e" d="M0 420V390L200 340 420 405 650 345 900 390 1200 330V420Z"/></>}
+ {theme==='rose'&&<g fill="#f4a5c6">{Array.from({length:18},(_,i)=><ellipse key={i} cx={i%2?1100+(i*17)%100:20+(i*23)%150} cy={30+(i*61)%390} rx="9" ry="17" transform={`rotate(${i*31} ${i%2?1100+(i*17)%100:20+(i*23)%150} ${30+(i*61)%390})`}/>)}</g>}
+ {theme==='halloween'&&<><circle cx="1080" cy="100" r="58" fill="#e5ae75"/><path fill="#a58bb7" d="M0 390L150 350 350 400 850 385 1100 340 1200 370V420H0Z"/>{[65,150,1090,1170].map((x,i)=><g key={x} transform={`translate(${x} ${380-i%2*18})`}><ellipse rx="27" ry="22" fill="#d78a45"/><ellipse rx="15" ry="22" fill="#f1a45c"/><path d="M-3 -20L0 -31H7L4 -20" fill="#879b67"/><path d="M-15 -5l6-8 6 8M3 -5l6-8 6 8M-12 6Q0 18 12 6Z" fill="#38223e"/></g>)}</>}
+ </svg></div>;
 }
