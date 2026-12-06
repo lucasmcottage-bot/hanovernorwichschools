@@ -310,7 +310,10 @@ Deno.serve(async (req: Request) => {
       model,
       input: buildInteractionInput(contents, memory),
       system_instruction: SYSTEM_PROMPTS[complexity] ?? SYSTEM_PROMPTS.normal,
-      generation_config: { temperature: 0.6, max_output_tokens: 4096 },
+      generation_config: {
+        thinking_level: complexity === "simple" ? "low" : complexity === "detailed" ? "high" : "medium",
+        max_output_tokens: complexity === "simple" ? 1024 : complexity === "detailed" ? 4096 : 2048,
+      },
       stream: true,
       store: false,
     });
