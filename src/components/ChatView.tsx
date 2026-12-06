@@ -24,6 +24,10 @@ const WELCOME = `Welcome to **Nexus** — your AI assistant with a built-in scie
 Ask me anything, or open the **Calculator** tab for offline math: trigonometry, powers, roots, logarithms, memory keys and even graphing. Everything local works without internet.`;
 
 export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear }: Props) {
+  const [tool, setTool] = useState<'weather' | 'compare' | 'usage' | null>(null);
+  const [toolQuery, setToolQuery] = useState('');
+  const [toolBusy, setToolBusy] = useState(false);
+  const [toolResults, setToolResults] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [progress, setProgress] = useState('Preparing request…');
@@ -223,6 +227,30 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  const runTool = async () => {
+    if (!toolQuery.trim() || toolBusy) return;
+    setToolBusy(true); setToolResults([]);
+    try {
+      if (tool === 'weather') {
+        const geo = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(toolQuery));
+        if (!geo.ok) throw new Error('Location lookup failed.');
+        const place = (await geo.json()).results?.[0];
+        if (!place) throw new Error('Location not found.');
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({latitude: String(place.latitude), longitude: String(place.longitude), current: 'temperature_2m,apparent_temperature,weather_code', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max', temperature_unit: 'fahrenheit', timezone: 'auto', forecast_days: '7'}));
+        if (!res.ok) throw new Error('Weather service unavailable.');
+        const w = await res.json();
+        setToolResults([place.name + ', ' + place.country + '\nCurrent: ' + w.current.temperature_2m + '°F · Feels like ' + w.current.apparent_temperature + '°F\n' + w.daily.time.map((d: string, i: number) => d + ': ' + w.daily.temperature_2m_min[i] + '–' + w.daily.temperature_2m_max[i] + '°F · precipitation ' + w.daily.precipitation_probability_max[i] + '%').join('\n') + '\nSource: Open-Meteo']);
+      } else if (tool === 'compare') {
+        const q = toolQuery.trim();
+        const answers = await Promise.allSettled([
+          (async () => { let answer = ''; await streamChat([{id: crypto.randomUUID(), role: 'user', content: q, createdAt: Date.now()}], complexity, d => { answer += d; }); return answer; })(),
+          (async () => { const u = new URL('https://en.wikipedia.org/w/api.php'); u.search = new URLSearchParams({action:'query',generator:'search',gsrsearch:q,gsrlimit:'3',prop:'extracts|info',exintro:'1',explaintext:'1',exchars:'1200',inprop:'url',format:'json',formatversion:'2',origin:'*'}).toString(); const r = await fetch(u); if (!r.ok) throw new Error('Wikipedia unavailable'); const pages = (await r.json()).query?.pages ?? []; return pages.map((p: {title:string;extract:string;fullurl:string}) => p.title + '\n' + p.extract + '\n' + p.fullurl).join('\n\n') || 'No matching articles.'; })()
+        ]);
+        setToolResults(answers.map(a => a.status === 'fulfilled' ? a.value : 'Request failed. Try again.'));
+      }
+    } catch (e) { setToolResults([e instanceof Error ? e.message : 'Request failed.']); }
+    finally { setToolBusy(false); }
+  };
   const stop = () => abortRef.current?.abort();
 
   const clearMessages = () => {
@@ -248,6 +276,15 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
         )}
       </div>
 
+      <div className="flex flex-wrap gap-2 px-4 py-2 border-b" style={{borderColor:'var(--border)'}}>
+        {(['weather','compare','usage'] as const).map(t => <button key={t} className="btn-ghost text-xs" disabled={toolBusy} onClick={() => {setTool(tool === t ? null : t);setToolResults([]);setToolQuery('');}}>{t === 'weather' ? 'Live weather' : t === 'compare' ? 'AI comparison' : 'Usage dashboard'}</button>)}
+      </div>
+      {tool && <section className="max-h-[45vh] overflow-auto border-b p-4 text-sm" style={{borderColor:'var(--border)'}}>
+        {tool === 'usage' ? (() => {const all = allConversations.flatMap(c => c.messages); const today = all.filter(m => new Date(m.createdAt).toDateString() === new Date().toDateString()); return <div className="grid grid-cols-2 gap-3"><div>Saved messages: {all.length}</div><div>Today: {today.length}</div><div>Saved uploads: {all.reduce((n,m)=>n+(m.attachments?.length ?? 0),0)}</div><div>Estimated text tokens: {Math.ceil(all.reduce((n,m)=>n+m.content.length,0)/4)}</div><p className="col-span-2 text-xs">Based on saved chats only; not actual API billing or quota.</p></div>;})() : <>
+        <form className="flex gap-2" onSubmit={e=>{e.preventDefault();void runTool();}}><input className="min-w-0 flex-1 rounded border bg-transparent p-2" value={toolQuery} onChange={e=>setToolQuery(e.target.value)} placeholder={tool === 'weather' ? 'Enter city' : 'Ask both sources'} /><button className="btn-primary" disabled={toolBusy}>{toolBusy ? 'Loading…' : 'Go'}</button></form>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">{toolResults.map((r,i)=><div key={i} className="whitespace-pre-wrap break-words rounded border p-3"><strong>{tool === 'compare' ? (i === 0 ? 'Gemini' : 'Wikipedia search extracts') : 'Forecast'}</strong><p>{r}</p></div>)}</div>
+        </>}
+      </section>}
       {/* AI status banner */}
       {aiStatus !== 'ok' && (
         <div
