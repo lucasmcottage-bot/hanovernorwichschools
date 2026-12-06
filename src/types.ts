@@ -22,6 +22,8 @@ export interface Message {
 
 export interface Conversation {
   aiTitle?: boolean;
+  aiTitleMessageCount?: number;
+  titlePending?: boolean;
   pinned?: boolean;
   folder?: string;
   id: string;
