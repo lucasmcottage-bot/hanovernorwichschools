@@ -31,9 +31,9 @@ export function MessageBubble({ message, streaming, onRegenerate }: Props) {
         className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
         style={isUser
           ? { background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }
-          : { background: 'var(--accent)', color: 'var(--accent-text)' }}
+          : { background: 'transparent', color: 'var(--accent)' }}
       >
-        {isUser ? <User size={14} /> : <NexusLogo size={26} />}
+        {isUser ? <User size={14} /> : <NexusLogo size={32} />}
       </div>
 
       <div className={`flex max-w-[85%] flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>
