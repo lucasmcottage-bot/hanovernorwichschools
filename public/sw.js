@@ -1,5 +1,5 @@
-const CACHE = 'nexus-shell-v1';
-const BASE = '/hanovernorwichschools/';
+const CACHE = 'nexus-shell-v2';
+const BASE = new URL(self.registration.scope).pathname;
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([BASE, BASE + 'manifest.webmanifest', BASE + 'nexus-icon.svg'])));
   self.skipWaiting();
