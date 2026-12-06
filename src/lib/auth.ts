@@ -7,7 +7,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM';
 export const authClient =
   SUPABASE_URL && SUPABASE_ANON_KEY
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       })
     : null;
 
@@ -32,7 +32,11 @@ export async function signInEmail(email: string, password: string): Promise<Auth
 
 export async function signUpEmail(email: string, password: string): Promise<AuthResult> {
   if (!authClient) return { ok: false, message: 'Accounts are not set up yet.' };
-  const { data, error } = await authClient.auth.signUp({ email, password });
+  const { data, error } = await authClient.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+  });
   if (error) return { ok: false, message: friendlyAuthError(error.message) };
   if (!data.session) {
     return { ok: false, message: 'Almost there — check your inbox for a confirmation link, then sign in.' };
