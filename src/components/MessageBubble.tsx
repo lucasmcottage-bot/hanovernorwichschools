@@ -2,20 +2,32 @@ import { useState } from 'react';
 import { Check, Copy, RefreshCw, User, AlertTriangle, ThumbsUp, ThumbsDown, Flag } from 'lucide-react';
 import type { Message } from '../types';
 import { useSanitizedMarkdown } from '../lib/markdown';
+import {compileGraph} from '../lib/graphEngine';
 import NexusLogo from './NexusLogo';
 
 interface Props {
   message: Message;
   streaming?: boolean;
   onRegenerate?: () => void;
+  onEdit?:()=>void;
+  onBranch?:()=>void;
+  onLength?:(length:string)=>void;
+  onGraph?:()=>void;
   onReview?: () => void;
   onFeedback?: (rating: 'up' | 'down' | 'report') => void;
 }
 
-export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback }: Props) {
+export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback,onEdit,onBranch,onLength,onGraph }: Props) {
   const isUser = message.role === 'user';
   const html = useSanitizedMarkdown(message.content);
   const artifact = !isUser && !streaming ? message.content.match(/```html\s*\n([\s\S]*?)```/i)?.[1] : undefined;
+  const graphExpr=!isUser&&!streaming?message.content.match(/^GRAPH:\s*(.{1,200})$/m)?.[1]:undefined;
+  const [reveal,setReveal]=useState<number[]>([]);
+  const cards=!isUser&&!streaming?message.content.match(/^CARD:\s*([^|\n]+)\|([^\n]+)$/gm)?.slice(0,30).map(s=>s.slice(5).split('|').map(t=>t.trim())):undefined;
+  const quiz=!isUser&&!streaming?message.content.match(/^QUIZ:\s*([^\n]+)$/gm)?.slice(0,20).map(s=>s.slice(5).split('|').map(t=>t.trim())).filter(a=>a.length===5&&/^[1-3]$/.test(a[4])):undefined;
+  const [answers,setAnswers]=useState<Record<number,number>>({});
+  const [speaking,setSpeaking]=useState(false);
+  const read=()=>{if(!('speechSynthesis'in window))return;if(speaking){speechSynthesis.cancel();setSpeaking(false);return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message.content.replace(/[#*`]/g,''));u.onend=u.onerror=()=>setSpeaking(false);setSpeaking(true);speechSynthesis.speak(u);};
   const [preview, setPreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
@@ -72,6 +84,10 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
           )}
         </div>
 
+        {graphExpr&&<InlineGraph expression={graphExpr} onOpen={onGraph}/>}
+        {cards?.map(([front,back],i)=><button key={i} className="w-full rounded-xl border bg-[var(--surface)] p-4 text-left text-sm" onClick={()=>setReveal(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i])}><span className="block text-xs opacity-60">Flashcard {i+1} · click to flip</span>{reveal.includes(i)?back:front}</button>)}
+        {quiz?.map(([q,a,b,c,correct],i)=><div key={i} className="w-full rounded-xl border bg-[var(--surface)] p-3 text-sm"><strong>{q}</strong>{[a,b,c].map((v,j)=><button key={j} className="btn-ghost block w-full text-left" onClick={()=>setAnswers(old=>({...old,[i]:j+1}))}>{v}{answers[i]===j+1?' · '+(j+1===Number(correct)?'Correct':'Try again'):''}</button>)}</div>)}
+        {isUser&&!streaming&&<div className="flex gap-1">{onEdit&&<button className="btn-ghost text-xs" onClick={onEdit}>Edit</button>}{onBranch&&<button className="btn-ghost text-xs" onClick={onBranch}>Branch</button>}</div>}
         {artifact && !message.error && <div className="w-full min-w-0 rounded-xl border p-2" style={{borderColor:'var(--border)'}}>
           <button className="btn-ghost text-xs" onClick={()=>setPreview(v=>!v)}>{preview ? 'Close preview' : 'Open Nexus Artifact'}</button>
           {preview && <iframe title="Isolated Nexus artifact" sandbox="allow-scripts" referrerPolicy="no-referrer" className="mt-2 h-96 w-full rounded bg-white" srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'; frame-src \'none\'">' + artifact} />}
@@ -94,6 +110,9 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setReported(true); onFeedback?.('report'); }} title="Report answer" disabled={reported}>
               <Flag size={13} /> {reported ? 'Reported' : 'Report'}
             </button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={read}>{speaking?'Stop reading':'Read aloud'}</button>
+            {onLength&&<><button className="btn-ghost px-2 py-1 text-xs" onClick={()=>onLength('more concisely')}>Shorter</button><button className="btn-ghost px-2 py-1 text-xs" onClick={()=>onLength('in greater detail')}>Longer</button></>}
+            {onBranch&&<button className="btn-ghost px-2 py-1 text-xs" onClick={onBranch}>Branch</button>}
             {onReview && (feedback === 'down' || reported) && <button className="btn-ghost px-2 py-1 text-xs" onClick={onReview}>Review answer</button>}
             {onRegenerate && (
               <button className="btn-ghost px-2 py-1 text-xs" onClick={onRegenerate} title="Regenerate response">
@@ -122,4 +141,9 @@ function AttachmentChip({ name, kind, url }: { name: string; kind: string; url?:
       <div className="truncate px-2.5 py-1.5" style={{ color: 'var(--text-secondary)' }}>{name}</div>
     </div>
   );
+}
+
+function InlineGraph({expression,onOpen}:{expression:string;onOpen?:()=>void}){
+ const [scale,setScale]=useState(10);const plot=compileGraph(expression,{},'rad',[]);if(plot?.kind!=='explicit')return null;let path='',started=false,last=0;for(let i=0;i<=400;i++){const x=(i/400-.5)*2*scale,y=plot.at(x);if(!Number.isFinite(y)||Math.abs(y)>scale*4){started=false;continue;}const py=110-y*110/scale;path+=(started&&Math.abs(py-last)<150?'L':'M')+i+' '+py+' ';started=true;last=py;}
+ return <div className="w-full rounded-xl border bg-[var(--surface)] p-3"><div className="mb-2 text-xs">{expression}</div><svg viewBox="0 0 400 220" className="w-full max-w-lg" style={{overflow:'hidden'}}><path d="M0 110H400M200 0V220" stroke="var(--text-secondary)" fill="none"/><path d={path} stroke="var(--accent)" strokeWidth="2" fill="none"/></svg><div className="flex gap-2"><button className="btn-ghost" onClick={()=>setScale(s=>Math.max(.1,s/1.5))}>+</button><button className="btn-ghost" onClick={()=>setScale(s=>Math.min(10000,s*1.5))}>−</button>{onOpen&&<button className="btn-ghost text-xs" onClick={onOpen}>Open graphing calculator</button>}</div></div>;
 }
