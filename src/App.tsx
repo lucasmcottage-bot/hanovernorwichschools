@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Menu, Snowflake, Loader2, Ghost } from 'lucide-react';
+import { Menu, Snowflake, Loader2, Ghost, LockKeyhole, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import NexusLogo from './components/NexusLogo';
 import Sidebar from './components/Sidebar';
 import AccountChooser from './components/AccountChooser';
 import ChatView from './components/ChatView';
@@ -34,6 +35,7 @@ function newConversation(): Conversation {
 export default function App() {
   const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('nexus:unlocked') === 'yes');
   const [entryPassword, setEntryPassword] = useState('');
+  const [showEntryPassword, setShowEntryPassword] = useState(false);
   const [entryError, setEntryError] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
@@ -240,21 +242,40 @@ export default function App() {
 
   if (!unlocked) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4" style={{ background: 'var(--bg)' }}>
-        <form className="card w-full max-w-sm space-y-4" onSubmit={(e) => {
-          e.preventDefault();
-          if (entryPassword !== '2438') { setEntryError(true); return; }
-          sessionStorage.setItem('nexus:unlocked', 'yes');
-          setEntryPassword('');
-          setUnlocked(true);
-        }}>
-          <h1 className="text-2xl font-bold">Unlock Nexus</h1>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Enter the website password to continue.</p>
-          <input className="input-base" type="password" autoFocus required aria-label="Website password" placeholder="Website password" value={entryPassword} onChange={(e) => { setEntryPassword(e.target.value); setEntryError(false); }} />
-          {entryError && <p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>Incorrect password. Try again.</p>}
-          <button className="btn-primary w-full" type="submit">Unlock</button>
-        </form>
-      </div>
+      <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-white" style={{ background: 'radial-gradient(ellipse at 50% 0%, #123c32 0%, #101715 42%, #090b0b 85%)' }}>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, black, transparent 85%)' }} />
+        <div className="rise-in relative w-full max-w-[380px]">
+          <div className="mb-9 flex flex-col items-center text-center">
+            <div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4" style={{ boxShadow: '0 0 48px #10a37f22' }}><NexusLogo size={52} /></div>
+            <h1 className="text-4xl font-bold tracking-tight text-white">Nexus</h1>
+            <p className="mt-2 text-sm text-white/50">Your AI workspace.</p>
+          </div>
+          <form className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8" style={{ boxShadow: '0 24px 80px #0006', backdropFilter: 'blur(20px)' }} onSubmit={(e) => {
+            e.preventDefault();
+            if (entryPassword !== '2438') { setEntryError(true); return; }
+            sessionStorage.setItem('nexus:unlocked', 'yes');
+            setEntryPassword('');
+            setUnlocked(true);
+          }}>
+            <div>
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-400"><LockKeyhole size={13} /> Private access</div>
+              <h2 className="text-xl font-bold tracking-tight text-white">Welcome to Nexus</h2>
+              <p className="mt-1 text-sm text-white/50">Enter your access code to continue.</p>
+            </div>
+            <div>
+              <label htmlFor="entry-code" className="mb-2 block text-xs font-medium text-white/70">Access code</label>
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/20 px-4 focus-within:border-emerald-400">
+                <LockKeyhole size={16} className="shrink-0 text-white/40" />
+                <input id="entry-code" className="w-full min-w-0 bg-transparent py-3.5 text-base text-white outline-none placeholder:text-white/25" type={showEntryPassword ? 'text' : 'password'} inputMode="numeric" autoFocus required placeholder="Enter code" value={entryPassword} onChange={(e) => { setEntryPassword(e.target.value); setEntryError(false); }} />
+                <button type="button" className="shrink-0 p-1 text-white/50 hover:text-white" aria-label={showEntryPassword ? 'Hide code' : 'Show code'} onClick={() => setShowEntryPassword(v => !v)}>{showEntryPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+              </div>
+              {entryError && <p role="alert" className="mt-2 text-xs text-red-400">Incorrect access code. Try again.</p>}
+            </div>
+            <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-[#07251c] transition-all hover:bg-emerald-300 active:scale-[0.98]" type="submit">Continue <ArrowRight size={16} /></button>
+          </form>
+          <p className="mt-7 text-center text-xs tracking-wide text-white/30">NEXUS · AI WORKSPACE</p>
+        </div>
+      </main>
     );
   }
 
