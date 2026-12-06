@@ -273,7 +273,7 @@ Deno.serve(async (req: Request) => {
     const responseStream = await ai.interactions.create({
       model,
       input: buildInteractionInput(contents, memory),
-      system_instruction: SYSTEM_PROMPTS[complexity] ?? SYSTEM_PROMPTS.normal,
+      system_instruction: (SYSTEM_PROMPTS[complexity] ?? SYSTEM_PROMPTS.normal) + "\nCurrent authoritative server time at request: " + new Date().toISOString() + ". Eastern time: " + new Date().toLocaleString("en-US", {timeZone:"America/New_York", weekday:"long", year:"numeric", month:"long", day:"numeric", hour:"numeric", minute:"2-digit", second:"2-digit", timeZoneName:"short"}) + ". Use this timestamp for current time/date questions; default to Eastern time unless another timezone is requested. Do not claim you lack a clock.",
       generation_config: {
         thinking_level: complexity === "simple" ? "low" : complexity === "detailed" ? "high" : "medium",
         max_output_tokens: complexity === "simple" ? 1024 : complexity === "detailed" ? 4096 : 2048,
