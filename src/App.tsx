@@ -299,7 +299,7 @@ export default function App() {
   if (mode === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center" style={{ background: 'var(--bg)' }}>
-        <Loader2 size={26} className="spinner" style={{ color: 'var(--text-secondary)' }} />
+        <div className="nexus-loading" role="status"><div className="nexus-loader-mark"><NexusLogo size={52}/></div><strong>Nexus</strong><span>Opening your workspace…</span><div className="nexus-loading-track"><i/></div></div>
       </div>
     );
   }
@@ -400,7 +400,7 @@ export default function App() {
           </span>
         </header>
 
-        <div className="min-h-0 flex-1">
+        <div key={view} className="nexus-view-enter min-h-0 flex-1">
           {view === 'calculator' ? (
             <Calculator />
           ) : view === 'graphing' ? (
@@ -438,7 +438,7 @@ export default function App() {
             />
           ) : (
             <div className="flex h-full items-center justify-center">
-              <Loader2 size={24} className="spinner" style={{ color: 'var(--text-secondary)' }} />
+              <div className="nexus-loading" role="status"><div className="nexus-loader-mark"><NexusLogo size={36}/></div><span>Opening chat…</span></div>
             </div>
           )}
         </div>
