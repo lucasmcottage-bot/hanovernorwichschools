@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Menu, Snowflake, Loader2, Ghost } from 'lucide-react';
 import Sidebar from './components/Sidebar';
-import WelcomeGate from './components/WelcomeGate';
 import AccountChooser from './components/AccountChooser';
 import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
@@ -34,13 +33,6 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
   const [calcSeed, setCalcSeed] = useState<string | undefined>(undefined);
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('wc:unlocked') === '1';
-    } catch {
-      return false;
-    }
-  });
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -57,7 +49,6 @@ export default function App() {
 
   // After unlock: resume previous entry mode, or ask once
   useEffect(() => {
-    if (!unlocked) return;
     let cancelled = false;
     (async () => {
       if (authAvailable()) {
@@ -77,7 +68,7 @@ export default function App() {
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unlocked]);
+  }, []);
 
   // Download this account's chats and settings from the cloud
   const downloadFromCloud = useCallback(async () => {
@@ -238,10 +229,6 @@ export default function App() {
     });
   }, []);
 
-  if (!unlocked) {
-    return <WelcomeGate onUnlock={() => setUnlocked(true)} />;
-  }
-
   if (mode === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center" style={{ background: 'var(--bg)' }}>
@@ -264,11 +251,6 @@ export default function App() {
           setEntry('guest');
           try { localStorage.setItem('wc:entry', 'guest'); } catch { /* ignore */ }
           setMode('app');
-        }}
-        onBack={() => {
-          // Lock the gate again so the password must be re-entered
-          try { localStorage.removeItem('wc:unlocked'); } catch { /* ignore */ }
-          setUnlocked(false);
         }}
       />
     );
