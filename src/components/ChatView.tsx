@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { Attachment, Complexity, Conversation, Message } from '../types';
 import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
+import {tryEvaluate} from '../lib/math';
 import { extractTextFromFile } from '../lib/files';
 import { MessageBubble } from './MessageBubble';
 import NexusLogo from './NexusLogo';
@@ -17,14 +18,25 @@ interface Props {
   onUpdateMessages: (convId: string, updater: (msgs: Message[]) => Message[]) => void;
   onNewChat: () => void;
   onClear: (id: string) => void;
+  temporary?:boolean;
+  onNavigate?:(v:'calculator'|'graphing'|'settings'|'chat')=>void;
+  onBranch?:(messages:Message[])=>void;
 }
 
 const WELCOME = `Welcome to **Nexus** — your AI assistant with a built-in scientific calculator.
 
 Ask me anything, or open the **Calculator** tab for offline math: trigonometry, powers, roots, logarithms, memory keys and even graphing. Everything local works without internet.`;
 
-export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear }: Props) {
-  const [input, setInput] = useState('');
+export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onBranch }: Props) {
+  const [input, setInput] = useState(()=>{try{return temporary?'':localStorage.getItem('nexus:draft:'+conversation.id)||'';}catch{return '';}});
+  const [notice,setNotice]=useState('');
+  const [dragging,setDragging]=useState(false);
+  const [study,setStudy]=useState(false);
+  useEffect(()=>{if(!temporary)try{localStorage.setItem('nexus:draft:'+conversation.id,input);}catch{}},[input,conversation.id,temporary]);
+  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),2400);return()=>clearTimeout(timer);},[notice]);
+  useEffect(()=>()=>abortRef.current?.abort(),[]);
+  const exportChat=()=>{const blob=new Blob([messages.map(m=>'## '+m.role+'\n\n'+m.content).join('\n\n')],{type:'text/markdown'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='nexus-chat.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice('Chat exported');};
+  const voice=()=>{const C=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;if(!C){setNotice('Voice input not supported in this browser');return;}try{const recognition=new C();recognition.lang='en-US';recognition.onresult=(e:any)=>setInput(v=>v+(v?' ':'')+e.results[0][0].transcript);recognition.onerror=()=>setNotice('Voice input unavailable');recognition.start();setNotice('Listening…');}catch{setNotice('Voice input unavailable');}};
   const [streaming, setStreaming] = useState(false);
   const [progress, setProgress] = useState('Preparing request…');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -105,7 +117,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     onUpdateMessages(conversation.id, (prev) => prev.slice(0, index));
   };
 
-  const send = async (overrideText?: string, overrideAttachments?: Attachment[], regenerateFrom?: number) => {
+  const send = async (overrideText?: string, overrideAttachments?: Attachment[], regenerateFrom?: number, editFrom?:number) => {
     const text = (overrideText ?? input).trim();
     const atts = overrideAttachments ?? attachments;
     if ((!text && atts.length === 0) || streaming) return;
@@ -113,6 +125,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     let base: Message[];
     let userMsg: Message | null = null;
 
+    if(text==='/graph'||text==='/calculator'){onNavigate?.(text==='/graph'?'graphing':'calculator');setInput('');return;}
     if (regenerateFrom !== undefined) {
       base = messages.slice(0, regenerateFrom);
       truncateFrom(regenerateFrom);
@@ -124,8 +137,8 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
         createdAt: Date.now(),
         attachments: atts.length ? atts : undefined,
       };
-      base = [...messages, userMsg];
-      appendMessages([userMsg]);
+      base = [...(editFrom===undefined?messages:messages.slice(0,editFrom)), userMsg];
+      if(editFrom===undefined)appendMessages([userMsg]);else onUpdateMessages(conversation.id,()=>base);
       setInput('');
       setAttachments([]);
     }
@@ -145,7 +158,13 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
 
     let acc = '';
     try {
-      const memory = await buildMemorySummary(allConversations, conversation.id);
+      const arithmetic=text.replace(/^\/calculate\s+|^calculate\s+/i,'').replace(/\s*=\s*$/,'');
+      if(regenerateFrom===undefined&&!atts.length&&/^[\d\s()+*/.^%!-]+$/.test(arithmetic)&&/\d/.test(arithmetic)){
+        const result=tryEvaluate(arithmetic,'deg');if(!result.error){patchMessage(assistantId,{content:'**'+result.text+'**\n\nCalculated locally by Nexus.'});return;}
+      }
+      const memory = temporary?'':await buildMemorySummary(allConversations, conversation.id);
+      let instructions='';try{instructions=localStorage.getItem('nexus:instructions')||'';}catch{}
+      const context=[memory,instructions?'User response preferences: '+instructions:'',study?'Study mode: explain concepts, offer hints and ask guiding questions rather than immediately giving answers.':''].filter(Boolean).join('\n\n');
       setProgress('Waiting for Nexus…');
       await streamChat(
         base,
@@ -156,7 +175,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
           patchMessage(assistantId, { content: acc });
         },
         abortRef.current.signal,
-        memory || undefined,
+        context || undefined,
       );
       if (!acc) {
         patchMessage(assistantId, { error: 'The AI returned an empty response. Try again.' });
@@ -231,11 +250,13 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col" onDragOver={e=>{if(e.dataTransfer.types.includes("Files")){e.preventDefault();setDragging(true);}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDragging(false);}} onDrop={e=>{e.preventDefault();setDragging(false);if(!streaming&&!fileBusy)void handleFiles(e.dataTransfer.files);}}>
+      {dragging&&<div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed bg-[var(--surface)]/90 text-lg">Drop files to attach</div>}
+      {notice&&<div role="status" className="absolute right-4 top-12 z-30 rounded-xl border bg-[var(--surface)] px-4 py-2 text-xs shadow-xl">{notice}</div>}
       {/* Chat toolbar */}
       <div className="flex items-center gap-2 border-b px-4 py-2.5 md:px-6" style={{ borderColor: 'var(--border)' }}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{conversation.title}</h2>
-        <button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
+        <button className="btn-ghost text-xs" onClick={()=>setStudy(v=>!v)}>{study?"Study: on":"Study"}</button><button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
         {messages.length > 0 && (
           <button
             className="btn-ghost text-xs"
@@ -278,6 +299,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 i % 2 === 1 ? <strong key={i} style={{ color: 'var(--text)' }}>{part}</strong> : part,
               )}
             </div>
+            <div className="grid w-full grid-cols-2 gap-2">{['Explain a difficult concept','Make a practice quiz','Create study flashcards','Help me brainstorm'].map(p=><button key={p} className="rounded-xl border bg-[var(--surface)] p-3 text-left text-xs hover:bg-[var(--bg-tertiary)]" onClick={()=>{setInput(p);taRef.current?.focus();}}>{p}</button>)}</div>
           </div>
         ) : (
           <div className="mx-auto flex max-w-3xl flex-col gap-5 pb-4">
@@ -286,6 +308,10 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 key={m.id}
                 message={m}
                 streaming={streaming && i === messages.length - 1 && m.role === 'assistant'}
+                onEdit={m.role==='user'&&!streaming?()=>{const next=prompt('Edit message',m.content);if(next!==null&&next.trim()&&next!==m.content&&confirm('Replace this message and subsequent answers?'))void send(next,m.attachments??[],undefined,i);}:undefined}
+                onBranch={!temporary&&!streaming?()=>onBranch?.(messages.slice(0,i+1)):undefined}
+                onLength={m.role==='assistant'&&!streaming?(length)=>void send('Rewrite the previous answer '+length+' without changing the facts.',[]):undefined}
+                onGraph={onNavigate?()=>onNavigate('graphing'):undefined}
                 onRegenerate={m.role === 'assistant' && i > 0 ? () => regenerate(i) : undefined}
                 onReview={m.role === 'assistant' && !m.error && !streaming ? () => send('Please review this earlier answer for factual errors and omissions. Explain any corrections and provide an improved answer. If you cannot verify a claim, say so.\n\nOriginal answer:\n' + m.content.slice(0, 12000), []) : undefined}
                 onFeedback={m.role === 'assistant' ? async (rating) => {
@@ -304,6 +330,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 } : undefined}
               />
             ))}
+            {!streaming&&messages.at(-1)?.role==='assistant'&&!messages.at(-1)?.error&&<div className="flex flex-wrap gap-2 pl-10">{['Explain further','Give an example','Summarize this'].map(p=><button key={p} className="rounded-full border px-3 py-1.5 text-xs" onClick={()=>setInput(p)}>{p}</button>)}</div>}
             {streaming && (
               <div className="flex items-center gap-2 px-12 text-xs" style={{ color: 'var(--text-secondary)' }}>
                 <span className="inline-block h-3 w-3 rounded-full animate-pulse" style={{ background: 'var(--text)' }} /> {progress}
@@ -368,6 +395,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
             >
               {fileBusy ? <Loader2 size={18} className="spinner" /> : <Paperclip size={18} />}
             </button>
+            <button className="btn-ghost text-xs" onClick={voice} title="Voice input">Mic</button>
             <textarea
               ref={taRef}
               value={input}
@@ -396,6 +424,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
               </button>
             )}
           </div>
+          {input.startsWith('/')&&<div className="flex flex-wrap gap-2 py-2">{['/calculate ','/graph','/calculator','/summarize ','/quiz ','/flashcards '].filter(p=>p.startsWith(input)).map(p=><button key={p} className="btn-ghost text-xs" onClick={()=>setInput(p)}>{p}</button>)}</div>}
           <p className="mt-2 text-center text-[11px]" style={{ color: 'var(--text-secondary)' }}>
             Images, PDFs and documents can be attached.
           </p>
