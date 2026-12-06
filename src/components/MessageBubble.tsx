@@ -8,10 +8,11 @@ interface Props {
   message: Message;
   streaming?: boolean;
   onRegenerate?: () => void;
+  onReview?: () => void;
   onFeedback?: (rating: 'up' | 'down' | 'report') => void;
 }
 
-export function MessageBubble({ message, streaming, onRegenerate, onFeedback }: Props) {
+export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback }: Props) {
   const isUser = message.role === 'user';
   const html = useSanitizedMarkdown(message.content);
   const [copied, setCopied] = useState(false);
@@ -87,6 +88,7 @@ export function MessageBubble({ message, streaming, onRegenerate, onFeedback }: 
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setReported(true); onFeedback?.('report'); }} title="Report answer" disabled={reported}>
               <Flag size={13} /> {reported ? 'Reported' : 'Report'}
             </button>
+            {onReview && (feedback === 'down' || reported) && <button className="btn-ghost px-2 py-1 text-xs" onClick={onReview}>Review answer</button>}
             {onRegenerate && (
               <button className="btn-ghost px-2 py-1 text-xs" onClick={onRegenerate} title="Regenerate response">
                 <RefreshCw size={13} /> Regenerate
