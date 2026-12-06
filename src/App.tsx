@@ -98,8 +98,25 @@ export default function App() {
     root.classList.toggle('dark', settings.theme === 'dark');
     root.classList.toggle('theme-christmas', settings.theme === 'christmas');
     root.classList.toggle('theme-halloween', settings.theme === 'halloween');
+    root.classList.toggle('theme-ocean', settings.theme === 'ocean');
+    root.classList.toggle('theme-rose', settings.theme === 'rose');
+    root.classList.toggle('no-animations', !settings.animations);
+    root.dataset.font = settings.fontFamily;
+    root.dataset.fontSize = settings.fontSize;
+    root.style.setProperty('--user-font-weight', settings.boldText ? '600' : '400');
+    root.style.setProperty('--user-text-color', settings.textColor === 'auto' ? 'var(--text)' : settings.textColor);
+    root.style.setProperty('--user-accent', settings.accentColor === 'auto' ? 'var(--accent)' : settings.accentColor);
     root.style.colorScheme = settings.theme === 'light' ? 'light' : 'dark';
-  }, [settings.theme]);
+  }, [settings]);
+
+  useEffect(() => {
+    if (!settings.vibration || !('vibrate' in navigator)) return;
+    const tap = (event: MouseEvent) => {
+      if ((event.target as HTMLElement | null)?.closest('button')) navigator.vibrate(8);
+    };
+    document.addEventListener('click', tap, true);
+    return () => document.removeEventListener('click', tap, true);
+  }, [settings.vibration]);
 
   // Probe the AI backend once (checks the function is reachable + key configured)
   useEffect(() => {
@@ -109,10 +126,6 @@ export default function App() {
       try {
         const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/gemini-chat`, {
           method: 'GET',
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-          },
           cache: 'no-store',
         });
         if (cancelled) return;
