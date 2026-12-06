@@ -21,6 +21,7 @@ export interface Message {
 }
 
 export interface Conversation {
+  aiTitle?: boolean;
   pinned?: boolean;
   folder?: string;
   id: string;
