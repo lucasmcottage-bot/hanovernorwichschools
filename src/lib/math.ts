@@ -29,12 +29,10 @@ export function tokenize(input: string): Token[] {
       while (j < s.length && /[0-9.]/.test(s[j])) j++;
       const raw = s.slice(i, j);
       // scientific notation: 1.2e-5 / 3E4
-      if ((s[j] === 'e' || s[j] === 'E') && /[0-9+-]/.test(s[j + 1] ?? '') && (s[j + 2] !== undefined || s[j + 1] !== '-')) {
-        let k = j + 2;
-        if (s[j + 1] === '-' || s[j + 1] === '+') k = j + 3;
-        let sci = s.slice(j + 1, k);
-        while (k < s.length && /[0-9]/.test(s[k])) sci = s.slice(j + 1, ++k);
-        const full = raw + s[j] + sci;
+      const scientific=s.slice(j).match(/^[eE][+-]?\d+/);
+      if(scientific){
+        const sci=scientific[0].slice(1);
+        const full=raw+scientific[0];
         tokens.push({ type: 'num', value: full });
         i = j + 1 + sci.length;
         continue;
@@ -45,7 +43,7 @@ export function tokenize(input: string): Token[] {
     }
     if (/[a-zA-Z]/.test(c)) {
       let j = i;
-      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
+      while (j < s.length && /[a-zA-Z]/.test(s[j])) j++; if(s.slice(i,j).toLowerCase()==='log'&&s[j]==='2')j++;
       tokens.push({ type: 'ident', value: s.slice(i, j).toLowerCase() });
       i = j;
       continue;
@@ -113,7 +111,7 @@ export function makeEvaluator(angle: AngleMode) {
     log: (x) => { if (x <= 0) throw new CalcError('log needs a positive number'); return Math.log10(x); },
     log2: (x) => { if (x <= 0) throw new CalcError('log2 needs a positive number'); return Math.log2(x); },
     abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: Math.round,
-    sign: Math.sign, exp: Math.exp, mod:(a,b)=>b===0?NaN:((a%b)+b)%b, ncr:(n,k)=>factorial(n)/factorial(k)/factorial(n-k), npr:(n,k)=>factorial(n)/factorial(n-k), hypot:Math.hypot,
+    sign: Math.sign, exp: Math.exp, mod:(a,b)=>b===0?NaN:((a%b)+b)%b, ncr:(n,k)=>{if(!Number.isSafeInteger(n)||!Number.isSafeInteger(k)||n<0||k<0||k>n||Math.min(k,n-k)>100000)throw new CalcError('Invalid combination inputs');let v=1;k=Math.min(k,n-k);for(let i=1;i<=k;i++){v*= (n-i+1)/i;if(!Number.isFinite(v))break;}return Math.round(v);}, npr:(n,k)=>{if(!Number.isSafeInteger(n)||!Number.isSafeInteger(k)||n<0||k<0||k>n||k>100000)throw new CalcError('Invalid permutation inputs');let v=1;for(let i=0;i<k;i++){v*=n-i;if(!Number.isFinite(v))break;}return v;}, hypot:Math.hypot,
     '√': (x) => { if (x < 0) throw new CalcError('Square root of a negative number is not a real number'); return Math.sqrt(x); },
     '∛': Math.cbrt,
     nthroot: (a, n) => { if (n === 0) throw new CalcError('nthRoot: n cannot be 0'); return a<0?(Number.isInteger(n)&&Math.abs(n%2)===1?-Math.pow(-a,1/n):NaN):Math.pow(a,1/n); },
