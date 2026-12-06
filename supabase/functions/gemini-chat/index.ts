@@ -1,6 +1,6 @@
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
 };
 
@@ -70,6 +70,53 @@ function isValidContents(value: unknown): value is Content[] {
   });
 }
 
+async function checkRateLimit(req: Request): Promise<boolean> {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Rate limiting is not configured.');
+  }
+
+  const forwarded = req.headers.get('cf-connecting-ip') ??
+    req.headers.get('x-real-ip') ??
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (!forwarded) throw new Error('Client address is unavailable.');
+
+  const hmacKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(Deno.env.get('RATE_LIMIT_HMAC_SECRET') ?? serviceRoleKey),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(forwarded));
+  const clientHash = Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+
+  const consume = async (window: 'minute' | 'day', limit: number, seconds: number) => {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_gemini_rate_limit`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      body: JSON.stringify({
+        p_bucket: `gemini:v1:${window}:${clientHash}`,
+        p_limit: limit,
+        p_window_seconds: seconds,
+      }),
+    });
+    if (!response.ok) throw new Error('Rate-limit service unavailable.');
+    return await response.json() === true;
+  };
+
+  const minuteAllowed = await consume('minute', 15, 60);
+  if (!minuteAllowed) return false;
+  return await consume('day', 200, 86400);
+}
+
 interface Part {
   text?: string;
   inlineData?: { mimeType: string; data: string };
@@ -99,6 +146,12 @@ function buildMemoryBlock(history: string | undefined): string {
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method === 'GET') {
+    return new Response(JSON.stringify({ ok: true, configured: Boolean(Deno.env.get('GEMINI_API_KEY')) }), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
   }
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
@@ -139,6 +192,22 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'Invalid request options.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    let allowed: boolean;
+    try {
+      allowed = await checkRateLimit(req);
+    } catch {
+      return new Response(JSON.stringify({ error: 'The AI service is temporarily unavailable. Please try again shortly.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
+      });
+    }
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: 'Usage limit reached. Please wait before sending another message.' }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
       });
     }
 
