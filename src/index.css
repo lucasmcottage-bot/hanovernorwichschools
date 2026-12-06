@@ -382,3 +382,60 @@
 .theme-midnight { --bg:#08090f; --bg-secondary:#0d0e17; --bg-tertiary:#202139; --surface:#141522; --sidebar:#0b0c14; --border:#30314b; --text:#f1efff; --text-secondary:#b0adc9; --accent:#a78bfa; --accent-hover:#c4b5fd; --accent-text:#160c30; --danger:#fb7185; --bubble-user:#24203d; }
 .theme-forest { --bg:#102019; --bg-secondary:#0b1712; --bg-tertiary:#213c2d; --surface:#192e23; --sidebar:#0c1913; --border:#365341; --text:#e9f7ed; --text-secondary:#aac6b3; --accent:#6ee7a0; --accent-hover:#a7f3c0; --accent-text:#0c2817; --danger:#fb7185; --bubble-user:#294536; }
 .theme-sunset { --bg:#28191e; --bg-secondary:#201218; --bg-tertiary:#492a30; --surface:#382229; --sidebar:#211419; --border:#65404a; --text:#fff1e7; --text-secondary:#d9b8ad; --accent:#ffb86b; --accent-hover:#ffd19a; --accent-text:#351a10; --danger:#fb7185; --bubble-user:#543239; }
+
+
+/* Nexus scenery: soft, static backgrounds; artwork never intercepts input. */
+.nexus-scenery {
+  background-image: radial-gradient(ellipse at 75% 0%, #b4d5f32e, transparent 62%), radial-gradient(ellipse at 95% 95%, #f3d8bd35, transparent 55%);
+}
+.dark .nexus-scenery {
+  background-image: radial-gradient(ellipse at 80% 0%, #7489db16, transparent 60%), radial-gradient(ellipse at 95% 100%, #46b4ad10, transparent 55%);
+}
+.theme-christmas .nexus-scenery {
+  background-image: radial-gradient(ellipse at 80% 0%, #b8d9c31c, transparent 60%), radial-gradient(ellipse at 95% 100%, #b9934520, transparent 55%);
+}
+.theme-halloween .nexus-scenery {
+  background-image: radial-gradient(ellipse at 90% 0%, #8b64c52b, transparent 60%), radial-gradient(ellipse at 95% 100%, #d17c3224, transparent 50%);
+}
+.theme-ocean .nexus-scenery {
+  background-image: radial-gradient(ellipse at 75% 0%, #37b9d52b, transparent 65%), linear-gradient(160deg, transparent 35%, #164c702a);
+}
+.theme-forest .nexus-scenery {
+  background-image: radial-gradient(ellipse at 80% 0%, #92b77b25, transparent 60%), linear-gradient(160deg, transparent 45%, #48795126);
+}
+.theme-rose .nexus-scenery {
+  background-image: radial-gradient(ellipse at 85% 0%, #eaa1b824, transparent 58%), radial-gradient(ellipse at 95% 100%, #c4659424, transparent 55%);
+}
+.theme-midnight .nexus-scenery {
+  background-image: radial-gradient(ellipse at 85% 5%, #7055b62b, transparent 55%), radial-gradient(ellipse at 45% 100%, #344a8c22, transparent 60%);
+}
+.theme-sunset .nexus-scenery {
+  background-image: radial-gradient(ellipse at 90% 90%, #f6a36732, transparent 60%), radial-gradient(ellipse at 65% 0%, #b77aa329, transparent 55%);
+}
+.scenery-main { isolation: isolate; }
+.scenery-art {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(48vh, 420px);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: -1;
+  opacity: .13;
+  mask-image: linear-gradient(to bottom, transparent, black 28%, black 100%);
+}
+.scenery-art svg { display: block; width: 100%; height: 100%; }
+.theme-christmas .scenery-art { opacity: .23; }
+.theme-forest .scenery-art { opacity: .19; }
+.theme-midnight .scenery-art { inset: 0; height: 100%; opacity: .10; mask-image: none; }
+.theme-rose .scenery-art { opacity: .12; }
+.theme-halloween .scenery-art { opacity: .19; }
+.snowflake { opacity: .24; }
+.spook-icon { opacity: .16; }
+@media (max-width: 640px) {
+  .scenery-art { height: 32vh; opacity: .09; }
+  .theme-christmas .scenery-art, .theme-forest .scenery-art, .theme-halloween .scenery-art { opacity: .15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowflake, .spook-icon { display: none; }
+}
