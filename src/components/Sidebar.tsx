@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
+  Sun, Cloud, CloudRain, CloudSnow, CloudFog, CloudLightning, Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
 import type { Conversation, ThemeMode } from '../types';
 import NexusLogo from './NexusLogo';
@@ -34,6 +34,7 @@ export default function Sidebar({
   }, []);
   const [city, setCity] = useState(() => localStorage.getItem('nexus:weather-city') || 'Hanover, NH');
   const [weather, setWeather] = useState('Loading weather…');
+  const [weatherCode, setWeatherCode] = useState(-1);
   useEffect(() => {
     let active = true;
     const refresh = async () => {
@@ -49,6 +50,7 @@ export default function Sidebar({
         const current = (await w.json()).current;
         const code = current.weather_code;
         const condition = code === 0 ? 'Clear' : code <= 3 ? 'Cloudy' : code <= 48 ? 'Fog' : code >= 95 ? 'Storm' : (code >= 71 && code <= 77 || code >= 85 && code <= 86) ? 'Snow' : 'Rain';
+        if(active) setWeatherCode(code);
         if(active) setWeather(place.name + ' · ' + Math.round(current.temperature_2m) + '°F · ' + condition);
       } catch { if(active) setWeather('Weather unavailable'); }
     };
@@ -56,8 +58,7 @@ export default function Sidebar({
     const timer = window.setInterval(refresh, 900000);
     return () => { active = false; window.clearInterval(timer); };
   }, [city]);
-  const today = now.toLocaleDateString('en-US',{timeZone:'America/New_York'});
-  const dailyMessages = conversations.flatMap(c=>c.messages).filter(m=>m.role==='user' && new Date(m.createdAt).toLocaleDateString('en-US',{timeZone:'America/New_York'})===today).length;
+  const WeatherIcon = weatherCode === 0 ? Sun : weatherCode <= 3 ? Cloud : weatherCode <= 48 ? CloudFog : weatherCode >= 95 ? CloudLightning : (weatherCode >= 71 && weatherCode <= 77 || weatherCode >= 85 && weatherCode <= 86) ? CloudSnow : CloudRain;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -184,10 +185,10 @@ export default function Sidebar({
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
-        <button className="mb-1 block w-full truncate text-left text-xs" title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){localStorage.setItem('nexus:weather-city',value);setCity(value);}}}>{weather}</button>
-        <div className="mb-2 text-[10px]" title="Saved user messages today; provider quota is not exposed">AI today: {dailyMessages} messages · quota unavailable</div>
-        <div className="text-sm font-semibold tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US', {timeZone:'America/New_York', hour:'numeric', minute:'2-digit', second:'2-digit', timeZoneName:'short'})}</div>
-        <div className="mt-0.5 text-[10px]">{now.toLocaleDateString('en-US', {timeZone:'America/New_York', weekday:'long', month:'long', day:'numeric', year:'numeric'})}</div>
+        <button className="mb-3 flex w-full items-center gap-3 rounded-xl p-2 text-left" style={{background:'var(--bg-tertiary)'}} title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){localStorage.setItem('nexus:weather-city',value);setCity(value);}}}><WeatherIcon size={26} style={{color:weatherCode===0?'#eab308':'var(--accent)'}}/><span className="min-w-0"><span className="block text-sm font-semibold" style={{color:'var(--text)'}}>{weather.split(' · ')[1] || weather}</span><span className="block truncate text-[10px]">{weather.includes(' · ') ? weather.split(' · ').filter((_,i)=>i!==1).join(' · ') : city}</span></span></button>
+        <div className="mb-3"><div className="flex justify-between text-[10px]"><span>Shared AI quota</span><span>Unavailable</span></div><div className="mt-1 h-1.5 rounded-full" style={{background:'var(--bg-tertiary)'}}/><div className="mt-1 text-[9px]">Provider does not report remaining quota</div></div>
+        <div className="flex items-baseline gap-2"><span className="text-2xl font-semibold tracking-tight tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true}).split(' ')[0]}</span><span className="text-xs font-medium">{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:true}).split(' ')[1]} · ET</span></div>
+        <div className="mt-0.5 text-[11px]">{now.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
       </div>
     </div>
   );
