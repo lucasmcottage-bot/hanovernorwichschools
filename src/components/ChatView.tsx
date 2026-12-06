@@ -21,13 +21,14 @@ interface Props {
   temporary?:boolean;
   onNavigate?:(v:'calculator'|'graphing'|'settings'|'chat')=>void;
   onBranch?:(messages:Message[])=>void;
+  onGenerateTitle?:(id:string,messages:Message[],previousTitle:string)=>Promise<void>;
 }
 
 const WELCOME = `Welcome to **Nexus** — your AI assistant with a built-in scientific calculator.
 
 Ask me anything, or open the **Calculator** tab for offline math: trigonometry, powers, roots, logarithms, memory keys and even graphing. Everything local works without internet.`;
 
-export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onBranch }: Props) {
+export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onBranch,onGenerateTitle }: Props) {
   const [input, setInput] = useState(()=>{try{return temporary?'':localStorage.getItem('nexus:draft:'+conversation.id)||'';}catch{return '';}});
   const [notice,setNotice]=useState('');
   const [dragging,setDragging]=useState(false);
@@ -51,6 +52,13 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
 
   const messages = conversation.messages;
   const lastMessageContent = messages[messages.length - 1]?.content;
+  const attemptedTitle=useRef(new Set<string>());
+  useEffect(()=>{
+    if(temporary||streaming||conversation.aiTitle||aiStatus!=='ok'||attemptedTitle.current.has(conversation.id)||!onGenerateTitle)return;
+    if(!messages.some(m=>m.role==='assistant'&&m.content.trim()&&!m.error)||!messages.some(m=>m.role==='user'&&m.content.trim()))return;
+    attemptedTitle.current.add(conversation.id);
+    void onGenerateTitle(conversation.id,messages,conversation.title);
+  },[temporary,streaming,conversation.id,conversation.aiTitle,conversation.title,messages,aiStatus,onGenerateTitle]);
 
   // Keep the newest text in view on every chunk while following
   useEffect(() => {
