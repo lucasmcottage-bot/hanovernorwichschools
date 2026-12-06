@@ -43,6 +43,16 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>(()=>new URLSearchParams(location.hash.slice(1)).has('graph')?'graphing':'chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed,setCollapsed]=useState(false);
+  const [commandOpen,setCommandOpen]=useState(false);
+  const [search,setSearch]=useState('');
+  const [temporary,setTemporary]=useState<Conversation|null>(null);
+  const [notesOpen,setNotesOpen]=useState(false);
+  const [notes,setNotes]=useState(()=>{try{return localStorage.getItem('nexus:notes')||'';}catch{return '';}});
+  useEffect(()=>{try{localStorage.setItem('nexus:notes',notes);}catch{}},[notes]);
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+  const navigate=(v:View)=>{setView(v);setCommandOpen(false);setSidebarOpen(false);};
+  const openChat=(id:string)=>{setTemporary(null);setActiveId(id);navigate('chat');};
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
@@ -85,12 +95,13 @@ export default function App() {
 
   // Active conversation: activeId if valid, else newest, else create one
   const active = useMemo(() => {
+    if(temporary)return temporary;
     if (activeId) {
       const found = conversations.find((c) => c.id === activeId);
       if (found) return found;
     }
     return conversations[0] ?? null;
-  }, [conversations, activeId]);
+  }, [conversations, activeId, temporary]);
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -145,6 +156,7 @@ export default function App() {
   }, []);
 
   const updateMessages = useCallback((convId: string, updater: (msgs: Message[]) => Message[]) => {
+    setTemporary(t=>t?.id===convId?{...t,messages:updater(t.messages)}:t);
     setConversations((prev) =>
       prev.map((c) => {
         if (c.id !== convId) return c;
@@ -158,7 +170,8 @@ export default function App() {
   }, []);
 
   const newChat = useCallback(() => {
-    if (active && active.messages.length === 0 && view === 'chat') {
+    setTemporary(null);
+    if (!temporary && active && active.messages.length === 0 && view === 'chat') {
       setActiveId(active.id);
       return;
     }
@@ -166,7 +179,7 @@ export default function App() {
     setConversations((prev) => [conv, ...prev]);
     setActiveId(conv.id);
     setView('chat');
-  }, [active, view]);
+  }, [active, view, temporary]);
 
   const renameConversation = useCallback((id: string, title: string) => {
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title } : c)));
@@ -181,6 +194,7 @@ export default function App() {
   }, [activeId]);
 
   const clearConversation = useCallback((id: string) => {
+    setTemporary(t=>t?.id===id?{...t,messages:[]}:t);
     setConversations((prev) =>
       prev.map((c) => (c.id === id ? { ...c, messages: [], updatedAt: Date.now() } : c)),
     );
@@ -315,13 +329,13 @@ export default function App() {
       {showSpooks && settings.animations && <Spookfall />}
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-72 shrink-0 border-r lg:block" style={{ borderColor: 'var(--border)' }}>
+      <aside className={collapsed?"hidden":"hidden w-72 shrink-0 border-r lg:block"} style={{ borderColor: 'var(--border)' }}>
         <Sidebar
           conversations={conversations}
           activeId={active?.id ?? null}
           view={view}
           theme={settings.theme}
-          onSelect={setActiveId}
+          onSelect={openChat}
           onNewChat={newChat}
           onRename={renameConversation}
           folders={settings.folders ?? []}
@@ -330,7 +344,7 @@ export default function App() {
           onMove={(id, folder) => setConversations(cs => cs.map(c => c.id === id ? {...c, folder} : c))}
           onPin={(id) => setConversations(cs => cs.map(c => c.id === id ? {...c, pinned: !c.pinned} : c))}
           onDelete={deleteConversation}
-          onNavigate={setView}
+          onNavigate={navigate}
           onClose={() => setSidebarOpen(false)}
         />
       </aside>
@@ -348,7 +362,7 @@ export default function App() {
               activeId={active?.id ?? null}
               view={view}
               theme={settings.theme}
-              onSelect={setActiveId}
+              onSelect={openChat}
               onNewChat={newChat}
               onRename={renameConversation}
           folders={settings.folders ?? []}
@@ -357,7 +371,7 @@ export default function App() {
           onMove={(id, folder) => setConversations(cs => cs.map(c => c.id === id ? {...c, folder} : c))}
           onPin={(id) => setConversations(cs => cs.map(c => c.id === id ? {...c, pinned: !c.pinned} : c))}
               onDelete={deleteConversation}
-              onNavigate={setView}
+              onNavigate={navigate}
               onClose={() => setSidebarOpen(false)}
             />
           </aside>
@@ -367,6 +381,10 @@ export default function App() {
       {/* Main */}
       <main className="scenery-main relative isolate flex min-w-0 flex-1 flex-col">
         <Scenery theme={settings.theme} />
+        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost hidden lg:inline-flex" onClick={()=>setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
+        {temporary&&view==='chat'&&<div className="px-4 py-2 text-xs opacity-80">Temporary chat · Not saved in Nexus history. Requests still use the AI service. <button className="underline" onClick={()=>setTemporary(null)}>Exit</button></div>}
+        {notesOpen&&<aside className="absolute right-3 top-14 z-30 w-80 max-w-[90%] rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}}><div className="mb-2 flex justify-between"><strong>Quick notes</strong><button onClick={()=>setNotesOpen(false)}>Close</button></div><textarea className="input-base min-h-48" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notes saved on this device"/></aside>}
+        {commandOpen&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-5 pt-[12vh]" onClick={()=>setCommandOpen(false)}><section role="dialog" aria-label="Search and commands" className="w-full max-w-xl rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}} onClick={e=>e.stopPropagation()}><input autoFocus className="input-base" placeholder="Search chats or tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-3 max-h-[55vh] overflow-auto">{([['chat','Chat'],['calculator','Calculator'],['graphing','Graphing calculator'],['settings','Settings']] as [View,string][]).filter(([,label])=>label.toLowerCase().includes(search.toLowerCase())).map(([v,label])=><button key={v} className="btn-ghost w-full justify-start" onClick={()=>navigate(v)}>{label}</button>)}<button className="btn-ghost w-full justify-start" onClick={()=>{newChat();setCommandOpen(false);}}>New chat</button><p className="px-3 py-2 text-xs opacity-60">{search?'Matching conversations':'Recent conversations'}</p>{conversations.filter(c=>(c.title+' '+c.messages.map(m=>m.content).join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,30).map(c=><button key={c.id} className="btn-ghost w-full justify-start truncate" onClick={()=>openChat(c.id)}>{c.title}</button>)}</div></section></div>}
         {/* Mobile top bar */}
         <header
           className="flex items-center gap-3 border-b px-4 py-2.5 lg:hidden"
@@ -410,7 +428,10 @@ export default function App() {
               conversation={active}
               complexity={settings.complexity}
               aiStatus={aiStatus}
-              allConversations={conversations}
+              allConversations={temporary?[]:conversations}
+              temporary={Boolean(temporary)}
+              onNavigate={navigate}
+              onBranch={(messages)=>{const c={...newConversation(),title:'Chat branch',messages};setConversations(old=>[c,...old]);openChat(c.id);}}
               onUpdateMessages={updateMessages}
               onNewChat={newChat}
               onClear={clearConversation}
