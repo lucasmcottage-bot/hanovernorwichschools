@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
@@ -27,6 +27,11 @@ export default function Sidebar({
   conversations, activeId, view, theme, folders, onCreateFolder, onRemoveFolder, onMove, onPin,
   onSelect, onNewChat, onRename, onDelete, onNavigate, onClose,
 }: Props) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -153,7 +158,8 @@ export default function Sidebar({
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
-        Saved locally in your browser · Free Gemini tier
+        <div className="text-sm font-semibold tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US', {timeZone:'America/New_York', hour:'numeric', minute:'2-digit', second:'2-digit', timeZoneName:'short'})}</div>
+        <div className="mt-0.5 text-[10px]">{now.toLocaleDateString('en-US', {timeZone:'America/New_York', weekday:'long', month:'long', day:'numeric', year:'numeric'})}</div>
       </div>
     </div>
   );
