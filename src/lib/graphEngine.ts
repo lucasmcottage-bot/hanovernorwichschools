@@ -1,0 +1,32 @@
+import {makeEvaluator} from './math';
+import type {AngleMode} from '../types';
+type Scope=Record<string,number>;
+type Fn=(v:Scope)=>number;
+export function compileMath(source:string,angle:AngleMode,definitions:string[]=[]):Fn {
+ const ev=makeEvaluator(angle);
+ const defs:Record<string,{arg:string;body:string}>={};
+ for(const d of definitions){const m=d.match(/^\s*([a-z])\(([a-z])\)\s*=\s*(.+)$/);if(m)defs[m[1]]={arg:m[2],body:m[3]};}
+ function parse(src:string,depth=0):Fn {
+ if(depth>8)throw Error('Recursive function');
+ const str=src.replace(/\s+/g,'').replace(/²/g,'^2').replace(/³/g,'^3').replace(/π/g,'pi').replace(/θ/g,'t').replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/√/g,'sqrt');
+ const tokens=str.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z]+[0-9]*|[()+\-*/^!,%]/g)||[];
+ if(tokens.join('')!==str)throw Error('Invalid expression');
+ let i=0;
+ const atom=():Fn=>{const t=tokens[i++];if(!t)throw Error('Missing expression');if(t==='('){const f=expr(0);if(tokens[i++]!==')')throw Error('Missing )');return f;}if(/^[\d.]/.test(t)){const n=Number(t);return()=>n;}if(t in ev.consts)return()=>ev.consts[t];if(t in ev.funcs||t in defs||t==='derivative'||t==='integral'){if(tokens[i++]!=='(')throw Error('Expected (');const f=expr(0);if(t==='integral'){if(tokens[i++]!==',')throw Error('Expected comma');const lo=expr(0);if(tokens[i++]!==',')throw Error('Expected comma');const hi=expr(0);if(tokens[i++]!==')')throw Error('Expected )');return v=>{const a=lo(v),b=hi(v),h=(b-a)/128;let sum=0;for(let j=0;j<=128;j++)sum+=(j===0||j===128?1:j%2?4:2)*f({...v,x:a+j*h});return sum*h/3;};}if(tokens[i++]!==')')throw Error('Expected )');if(t==='derivative')return v=>(f({...v,x:v.x+1e-5})-f({...v,x:v.x-1e-5}))/2e-5;if(t in defs){const d=defs[t],body=parse(d.body,depth+1);return v=>body({...v,[d.arg]:f(v)});}return v=>ev.funcs[t](f(v));}if(/^[a-z]+$/.test(t))return v=>[...t].reduce((n,k)=>n*(v[k]??NaN),1);throw Error('Unexpected token');};
+ const expr=(min:number):Fn=>{let left:Fn;if(tokens[i]==='-'||tokens[i]==='+'){const neg=tokens[i++]==='-',f=expr(3);left=v=>(neg?-1:1)*f(v);}else left=atom();while(i<tokens.length){const t=tokens[i];if(t==='!'||t==='%'){i++;const a=left;left=t==='!'?v=>ev.factorial(a(v)):v=>a(v)/100;continue;}const implicit=/^[a-zA-Z\d.(]/.test(t);const op=implicit?'*':t;const p=op==='+'||op==='-'?1:op==='*'||op==='/'?2:op==='^'?4:0;if(!p||p<min)break;if(!implicit)i++;const a=left,b=expr(p+(op==='^'?0:1));left=v=>{const x=a(v),y=b(v);return op==='+'?x+y:op==='-'?x-y:op==='*'?x*y:op==='/'?x/y:x**y;};}return left;};
+ const f=expr(0);if(i!==tokens.length)throw Error('Unexpected token');return f;
+ }
+ const f=parse(source);return v=>{try{return f(v);}catch{return NaN;}};
+}
+type Plot={kind:'points';points:[number,number][]}|{kind:'param';at:(t:number)=>[number,number];min:number;max:number}|{kind:'explicit';at:(x:number)=>number;op:string}|{kind:'implicit';at:(x:number,y:number)=>number;op:string};
+function split(s:string){let depth=0;for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;if(s[i]===')')depth--;if(s[i]===','&&depth===0)return [s.slice(0,i),s.slice(i+1)];}return null;}
+export function compileGraph(source:string,vars:Scope,angle:AngleMode,defs:string[]):Plot|null{
+ try{let s=source.trim().replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/θ/g,'t');if(/^\s*[a-z]\([a-z]\)\s*=/.test(s))s='y='+s.split('=').slice(1).join('=');
+ const restrictions=[...s.matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]);s=s.replace(/\{[^{}]+\}/g,'');const compile=(x:string)=>compileMath(x,angle,defs);const checks=restrictions.flatMap(r=>{const parts=r.split(/(<=|>=|<|>)/);const out:((v:Scope)=>boolean)[]=[];for(let i=1;i<parts.length;i+=2){const a=compile(parts[i-1]),b=compile(parts[i+1]),op=parts[i];out.push(v=>op==='<'?a(v)<b(v):op==='>'?a(v)>b(v):op==='<='?a(v)<=b(v):a(v)>=b(v));}return out;});const ok=(v:Scope)=>checks.every(f=>f(v));
+ if(s.startsWith('(')&&s.endsWith(')')){const pair=split(s.slice(1,-1));if(pair){const a=compile(pair[0]),b=compile(pair[1]);if(/\bt\b/.test(s))return {kind:'param',min:0,max:2*Math.PI,at:t=>{const v={...vars,t};return ok(v)?[a(v),b(v)]:[NaN,NaN];}};return {kind:'points',points:[[a(vars),b(vars)]]};}}
+ if(/^r\s*=/.test(s)){const f=compile(s.split('=')[1]);return {kind:'param',min:0,max:2*Math.PI,at:t=>{const v={...vars,t},r=f(v);return ok(v)?[r*Math.cos(t),r*Math.sin(t)]:[NaN,NaN];}};}
+ const m=s.match(/^(.*?)\s*(<=|>=|=|<|>)\s*(.+)$/);
+ if(!m||m[1].trim()==='y'&&!/\by\b/.test(m[3])){const f=compile(m?m[3]:s);if(!m&&!/[x]/.test(s))return null;return {kind:'explicit',op:m?m[2]:'=',at:x=>{const v={...vars,x};const y=f(v);return ok({...v,y})?y:NaN;}};}
+ const a=compile(m[1]),b=compile(m[3]);return {kind:'implicit',op:m[2],at:(x,y)=>{const v={...vars,x,y};return ok(v)?a(v)-b(v):NaN;}};
+ }catch{return null;}
+}
