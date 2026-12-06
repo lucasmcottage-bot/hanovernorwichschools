@@ -26,6 +26,150 @@ const themes: { id: ThemeMode; label: string; icon: React.ReactNode; hint: strin
   { id: 'sunset', label: 'Sunset', icon: <Sun size={18} />, hint: 'Warm burgundy and amber' },
 ];
 
+const GUIDES: [string,[string,string][]][] = [
+  [
+    "Getting started",
+    [
+      [
+        "Navigation",
+        "Use the sidebar to switch between Chat, Calculator, Graphing Calculator and Settings. On a phone, tap the menu icon."
+      ],
+      [
+        "Search and commands",
+        "Press Ctrl+K (Command+K on Mac) or click Search or jump to… to find chats by title or message text and open tools."
+      ],
+      [
+        "Workspace",
+        "Collapse the desktop sidebar for more space. Notes saves a scratchpad on this device. Fullscreen works in supported browsers."
+      ]
+    ]
+  ],
+  [
+    "Chat and AI",
+    [
+      [
+        "Sending messages",
+        "Type a question and press Enter or Send. Shift+Enter inserts a new line. Stop cancels an in-progress response. Unsent text is saved as a local draft for ordinary chats."
+      ],
+      [
+        "Attachments",
+        "Click the paperclip or drop a file into chat. Nexus supports text, PDF, DOCX, images and supported videos; up to four attachments per message. Scanned PDFs may not contain extractable text."
+      ],
+      [
+        "Response tools",
+        "Use Copy, Regenerate, Shorter, Longer, Read aloud or the feedback buttons on completed responses. Edit replaces a question and its later answers; Branch creates a separate conversation instead."
+      ],
+      [
+        "Study and research",
+        "Toggle Study for guided explanations. Ask for examples, quizzes, flashcards or summaries. Wikipedia research may include source links; Nexus does not have unrestricted Google Search access. Verify important facts independently."
+      ],
+      [
+        "Voice and shortcuts",
+        "Mic uses browser speech recognition when available and requires microphone permission. /calculator and /graph open tools; /calculate 2*(3+4) evaluates basic arithmetic locally."
+      ],
+      [
+        "History and privacy",
+        "Use New chat, sidebar folders, pinning and search to organize chats. Export downloads Markdown. Temporary chat stays out of Nexus chat history but still sends requests to the AI service. Exit it when done."
+      ]
+    ]
+  ],
+  [
+    "Regular calculator",
+    [
+      [
+        "Basic and scientific modes",
+        "Starts with arithmetic. Expand Scientific for trigonometry, powers, roots, logarithms and memory; Advanced reveals additional functions. Collapse them for a simpler keypad."
+      ],
+      [
+        "Examples",
+        "Enter 2(3+4), sqrt(81), 2^3^2, sin(30) in DEG mode, or gcd(24,36). Use parentheses to control operation order."
+      ],
+      [
+        "Angles and formats",
+        "DEG measures angles in degrees; RAD measures radians. Choose Decimal, Fraction (approximation when applicable) or Scientific display."
+      ],
+      [
+        "Editing and memory",
+        "AC clears the expression. Backspace removes characters at the cursor. Ans reuses the last result; ± changes sign. MC clears memory, MR recalls it, MS stores it, M+ adds and M− subtracts."
+      ],
+      [
+        "History and keyboard",
+        "Enter evaluates; Escape clears. Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. History recalls old expressions; Copy copies the displayed result. Calculations run locally."
+      ]
+    ]
+  ],
+  [
+    "Graphing calculator",
+    [
+      [
+        "Plot equations",
+        "Add an expression such as y=x^2, x^2+y^2=25, y>2x+1 or (3,4). Use the expression color/visibility controls to distinguish graphs."
+      ],
+      [
+        "Explore graphs",
+        "Drag the graph to pan, scroll or use zoom controls to zoom, and use Home or Fit graph to change the viewport. Hover near curves and marked intercepts, extrema or intersections to read approximate coordinates."
+      ],
+      [
+        "Variables and functions",
+        "Enter a=2 then y=a*x^2 to explore a parameter. Use slider controls when offered. Define f(x)=x^2 and reuse f(x). You can restrict a curve with y=x^2{-2<x<2}."
+      ],
+      [
+        "Other graph types",
+        "Try (cos(t),sin(t)) for a parametric curve, r=2 for polar, or y={x<0:x^2,x>=0:x+2} for a piecewise graph. Use radians for standard trigonometric examples."
+      ],
+      [
+        "Lists and statistics",
+        "Use [1,2,3], [1...10], or a=[1,2,3] with a[2]. Add tables to plot data and try y_1~mx_1+b for regression. Histograms and box plots visualize numeric datasets."
+      ],
+      [
+        "Calculus and probability",
+        "Try derivative(x^2), integral(x^2,0,3), sum(n^2,1,10), or normalpdf(x,0,1). These are numerical implementations; results and graph landmarks can be approximate."
+      ],
+      [
+        "Graph AI",
+        "Open Graph AI and describe the equation you want, for example a downward parabola with vertex (5,8). Review the inserted equations before relying on them. AI requests use the shared quota."
+      ],
+      [
+        "Save and share",
+        "Save names a graph locally; Open recalls it. Share copies a URL containing graph expressions and data, so only share graphs you intend others to see. Export PNG saves the plot. Imported images are stored locally when space permits."
+      ],
+      [
+        "Graph settings",
+        "Use graph settings for axes, grid, labels, angle mode and viewport scaling. Undo and redo restore expression changes. Some advanced Desmos syntax is not supported."
+      ]
+    ]
+  ],
+  [
+    "Settings and appearance",
+    [
+      [
+        "Themes",
+        "Select any of the nine themes. Each includes a coordinated palette and scenery; Light and Dark use subtle gradients."
+      ],
+      [
+        "Text and accessibility",
+        "Change font, text size, bold text, text color and accent color. Turn animations off for a calmer interface; vibration depends on device support."
+      ],
+      [
+        "AI answer style",
+        "Simple is concise, Normal balances detail and Detailed asks for more explanation. Complex tasks may still take longer. The AI connection indicator reports backend availability."
+      ],
+      [
+        "Weather and quota",
+        "Click the sidebar weather area to choose a city. The sidebar clock is Eastern time. The quota indicator depends on server monitoring availability."
+      ],
+      [
+        "Account and storage",
+        "Guest mode stores chats on this browser. Sign in to sync supported conversations and preferences across devices. Notes, drafts and calculator graphs may remain local. Clear history and account deletion are destructive."
+      ],
+      [
+        "Troubleshooting",
+        "If the AI cannot connect, check your connection and quota. If an update looks outdated, refresh the page. For a graph that does not plot, check syntax and angle mode."
+      ]
+    ]
+  ]
+];
+
 const complexities: { id: Complexity; label: string; hint: string }[] = [
   { id: 'simple', label: 'Simple', hint: 'Short, plain answers' },
   { id: 'normal', label: 'Normal', hint: 'Balanced detail' },
@@ -89,6 +233,17 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             Preferences are saved automatically in your browser.
           </p>
         </header>
+
+        <details className="card nexus-guide">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><Info size={17}/><span className="flex-1">Instructions</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4 space-y-2">
+            <p className="text-xs" style={{color:'var(--text-secondary)'}}>Choose a section to learn how to use Nexus.</p>
+            {GUIDES.map(([title,items])=><details key={title} className="nexus-guide-section rounded-xl border">
+              <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-sm font-semibold">{title}<span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+              <div className="space-y-4 px-4 pb-4">{items.map(([name,description])=><div key={name}><h3 className="text-sm font-semibold">{name}</h3><p className="mt-1 text-sm leading-relaxed" style={{color:'var(--text-secondary)'}}>{description}</p></div>)}</div>
+            </details>)}
+          </div>
+        </details>
 
         <section className="card">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
@@ -260,7 +415,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               <input type="checkbox" checked={settings.boldText} onChange={(e) => onChange({ boldText: e.target.checked })} />
             </label>
             <label className="flex items-center justify-between gap-3 text-sm">
-              <span><strong>Button animations</strong><span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>Turn off motion effects</span></span>
+              <span><strong>Interface animations</strong><span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>Controls loading effects, tab transitions and decorative motion</span></span>
               <input type="checkbox" checked={settings.animations} onChange={(e) => onChange({ animations: e.target.checked })} />
             </label>
             <label className="flex items-center justify-between gap-3 text-sm">
@@ -309,7 +464,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             Chat history
           </h2>
           <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Conversations are stored only in this browser. Clearing them cannot be undone.
+            Guest conversations are stored in this browser. Signed-in conversations can sync to your account. Clearing them cannot be undone.
           </p>
           {confirmClear ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -351,8 +506,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             </p>
             <p>
               Documents (PDF, DOCX, TXT, CSV) are read entirely in your browser; only the extracted text is sent to the
-              AI. Images and short videos can be attached for AI analysis. Nothing is stored on a server — chat history
-              lives in your browser's local storage.
+              AI. Images and short videos can be attached for AI analysis. Guest chat history lives in your browser's local storage. Signed-in chats and preferences can sync to your account; AI requests are sent to the service.
             </p>
             <p className="text-xs">Version 1.0 · Built with React, TypeScript & Tailwind CSS</p>
           </div>
