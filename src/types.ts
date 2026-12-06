@@ -34,6 +34,7 @@ export interface Conversation {
 }
 
 export interface Settings {
+  layout?: 'auto' | 'phone' | 'laptop';
   folders?: string[];
   theme: ThemeMode;
   complexity: Complexity;
