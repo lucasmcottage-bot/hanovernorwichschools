@@ -83,7 +83,7 @@ function keyStyle(tone: Key['tone']): React.CSSProperties {
 export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   const [input, setInput] = useState(initialExpr ?? '');
   const [angle, setAngle] = useState<AngleMode>('deg');
-  const [memory, setMemory] = useState<number>(() => Number(localStorage.getItem(MEMORY_KEY) || 0) || 0);
+  const [memory, setMemory] = useState<number>(() => (()=>{try{return Number(localStorage.getItem(MEMORY_KEY)||0)||0;}catch{return 0;}})());
   const [history, setHistory] = useState<HistoryItem[]>(() => {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
   });
@@ -104,7 +104,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100)));
+    try{localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100)));}catch{/* storage unavailable */}
   }, [history]);
 
   useEffect(() => {
@@ -125,11 +125,11 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
     const p = k.push;
     if (p === 'AC') { update('');setLastExpression('');return; } if(p==='ANS'){if(answer!==null)insert('('+answer+')');return;} if(p==='NEG'){update(input.startsWith('-(')&&input.endsWith(')')?input.slice(2,-1):'-('+ (input||'0') +')');return;} if(p==='1/'){update('1/('+ (input||'1') +')');return;}
     if (p === '=') { doEquals(); return; }
-    if (p === 'MC') { setMemory(0); localStorage.setItem(MEMORY_KEY, '0'); return; }
+    if (p === 'MC') { setMemory(0); try{localStorage.setItem(MEMORY_KEY, '0');}catch{/* storage unavailable */} return; }
     if (p === 'MR') { insert(String(memory)); return; }
-    if (p === 'MS') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { setMemory(r.value); localStorage.setItem(MEMORY_KEY, String(r.value)); } return; }
-    if (p === 'M+') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { const v = memory + r.value; setMemory(v); localStorage.setItem(MEMORY_KEY, String(v)); } return; }
-    if (p === 'M-') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { const v = memory - r.value; setMemory(v); localStorage.setItem(MEMORY_KEY, String(v)); } return; }
+    if (p === 'MS') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { setMemory(r.value); try{localStorage.setItem(MEMORY_KEY, String(r.value));}catch{/* storage unavailable */} } return; }
+    if (p === 'M+') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { const v = memory + r.value; setMemory(v); try{localStorage.setItem(MEMORY_KEY, String(v));}catch{/* storage unavailable */} } return; }
+    if (p === 'M-') { const r = tryEvaluate(input, angle); if (!r.error && r.value !== undefined) { const v = memory - r.value; setMemory(v); try{localStorage.setItem(MEMORY_KEY, String(v));}catch{/* storage unavailable */} } return; }
     if (p === '()') {
       const opens = (input.match(/\(/g) || []).length;
       const closes = (input.match(/\)/g) || []).length;
