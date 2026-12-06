@@ -1,4 +1,4 @@
-export type ThemeMode = 'light' | 'dark' | 'christmas' | 'halloween' | 'ocean' | 'rose';
+export type ThemeMode = 'light' | 'dark' | 'christmas' | 'halloween' | 'ocean' | 'rose' | 'midnight' | 'forest' | 'sunset';
 export type Complexity = 'simple' | 'normal' | 'detailed';
 
 export interface Attachment {
@@ -21,6 +21,8 @@ export interface Message {
 }
 
 export interface Conversation {
+  pinned?: boolean;
+  folder?: string;
   id: string;
   title: string;
   messages: Message[];
@@ -29,6 +31,7 @@ export interface Conversation {
 }
 
 export interface Settings {
+  folders?: string[];
   theme: ThemeMode;
   complexity: Complexity;
   fontFamily: 'system' | 'inter' | 'mono';
