@@ -29,7 +29,7 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
     setBusy(false);
     if (result.ok) {
       onSignedIn(result.email);
-    } else if (result.message.startsWith('Almost there')) {
+    } else if (result.message.startsWith('Confirmation requested')) {
       setNotice(result.message);
       setPassword('');
     } else {
