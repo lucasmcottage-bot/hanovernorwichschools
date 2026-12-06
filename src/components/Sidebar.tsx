@@ -32,6 +32,32 @@ export default function Sidebar({
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+  const [city, setCity] = useState(() => localStorage.getItem('nexus:weather-city') || 'Hanover, NH');
+  const [weather, setWeather] = useState('Loading weather…');
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const query = city.split(',')[0].trim();
+        const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=20&name=' + encodeURIComponent(query));
+        if (!r.ok) throw Error();
+        const places = (await r.json()).results ?? [];
+        const place = city === 'Hanover, NH' ? places.find((p: {admin1?:string;country_code?:string}) => p.admin1 === 'New Hampshire' && p.country_code === 'US') : places[0];
+        if (!place) throw Error();
+        const w = await fetch('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({latitude:String(place.latitude),longitude:String(place.longitude),current:'temperature_2m,weather_code',temperature_unit:'fahrenheit'}));
+        if (!w.ok) throw Error();
+        const current = (await w.json()).current;
+        const code = current.weather_code;
+        const condition = code === 0 ? 'Clear' : code <= 3 ? 'Cloudy' : code <= 48 ? 'Fog' : code >= 95 ? 'Storm' : (code >= 71 && code <= 77 || code >= 85 && code <= 86) ? 'Snow' : 'Rain';
+        if(active) setWeather(place.name + ' · ' + Math.round(current.temperature_2m) + '°F · ' + condition);
+      } catch { if(active) setWeather('Weather unavailable'); }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 900000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [city]);
+  const today = now.toLocaleDateString('en-US',{timeZone:'America/New_York'});
+  const dailyMessages = conversations.flatMap(c=>c.messages).filter(m=>m.role==='user' && new Date(m.createdAt).toLocaleDateString('en-US',{timeZone:'America/New_York'})===today).length;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -158,6 +184,8 @@ export default function Sidebar({
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
+        <button className="mb-1 block w-full truncate text-left text-xs" title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){localStorage.setItem('nexus:weather-city',value);setCity(value);}}}>{weather}</button>
+        <div className="mb-2 text-[10px]" title="Saved user messages today; provider quota is not exposed">AI today: {dailyMessages} messages · quota unavailable</div>
         <div className="text-sm font-semibold tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US', {timeZone:'America/New_York', hour:'numeric', minute:'2-digit', second:'2-digit', timeZoneName:'short'})}</div>
         <div className="mt-0.5 text-[10px]">{now.toLocaleDateString('en-US', {timeZone:'America/New_York', weekday:'long', month:'long', day:'numeric', year:'numeric'})}</div>
       </div>
