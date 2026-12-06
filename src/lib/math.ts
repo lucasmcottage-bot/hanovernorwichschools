@@ -18,7 +18,7 @@ const FUNCS_1 = new Set([
 export function tokenize(input: string): Token[] {
   const s = input
     .replace(/\s+/g, '')
-    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '')
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
     .replace(/√/g, 'sqrt').replace(/∛/g, 'cbrt').replace(/π/g, 'pi');
   const tokens: Token[] = [];
   let i = 0;
@@ -29,7 +29,7 @@ export function tokenize(input: string): Token[] {
       while (j < s.length && /[0-9.]/.test(s[j])) j++;
       const raw = s.slice(i, j);
       // scientific notation: 1.2e-5 / 3E4
-      if ((s[j] === 'e' || s[j] === 'E') && /[0-9-]/.test(s[j + 1] ?? '') && (s[j + 2] !== undefined || s[j + 1] !== '-')) {
+      if ((s[j] === 'e' || s[j] === 'E') && /[0-9+-]/.test(s[j + 1] ?? '') && (s[j + 2] !== undefined || s[j + 1] !== '-')) {
         let k = j + 2;
         if (s[j + 1] === '-' || s[j + 1] === '+') k = j + 3;
         let sci = s.slice(j + 1, k);
@@ -45,7 +45,7 @@ export function tokenize(input: string): Token[] {
     }
     if (/[a-zA-Z]/.test(c)) {
       let j = i;
-      while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
+      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
       tokens.push({ type: 'ident', value: s.slice(i, j).toLowerCase() });
       i = j;
       continue;
@@ -62,7 +62,7 @@ export function tokenize(input: string): Token[] {
 }
 
 function toNum(t: Token): number {
-  const n = parseFloat(t.value);
+  const n = Number(t.value);
   if (Number.isNaN(n)) throw new CalcError(`Invalid number: ${t.value}`);
   return n;
 }
@@ -108,15 +108,15 @@ export function makeEvaluator(angle: AngleMode) {
     sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
     asinh: Math.asinh, acosh: Math.acosh, atanh: (x) => { if (x <= -1 || x >= 1) throw new CalcError('atanh needs a value between -1 and 1'); return Math.atanh(x); },
     sqrt: (x) => { if (x < 0) throw new CalcError('Square root of a negative number is not a real number'); return Math.sqrt(x); },
-    cbrt: (x) => rootOf(x, 3),
+    cbrt: Math.cbrt,
     ln: (x) => { if (x <= 0) throw new CalcError('ln needs a positive number'); return Math.log(x); },
     log: (x) => { if (x <= 0) throw new CalcError('log needs a positive number'); return Math.log10(x); },
     log2: (x) => { if (x <= 0) throw new CalcError('log2 needs a positive number'); return Math.log2(x); },
     abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: Math.round,
-    sign: Math.sign, exp: Math.exp,
+    sign: Math.sign, exp: Math.exp, mod:(a,b)=>b===0?NaN:((a%b)+b)%b, ncr:(n,k)=>factorial(n)/factorial(k)/factorial(n-k), npr:(n,k)=>factorial(n)/factorial(n-k), hypot:Math.hypot,
     '√': (x) => { if (x < 0) throw new CalcError('Square root of a negative number is not a real number'); return Math.sqrt(x); },
-    '∛': (x) => rootOf(x, 3),
-    nthroot: (a, n) => { if (n === 0) throw new CalcError('nthRoot: n cannot be 0'); return rootOf(a, 1 / n); },
+    '∛': Math.cbrt,
+    nthroot: (a, n) => { if (n === 0) throw new CalcError('nthRoot: n cannot be 0'); return a<0?(Number.isInteger(n)&&Math.abs(n%2)===1?-Math.pow(-a,1/n):NaN):Math.pow(a,1/n); },
     gcd: (a, b) => {
       a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b));
       while (b) { [a, b] = [b, a % b]; }
@@ -164,117 +164,10 @@ export function evaluate(expr: string, angle: AngleMode): number {
   if (tokens.length === 0) throw new CalcError('Empty expression');
   const ev = makeEvaluator(angle);
 
-  // Shunting-yard
-  const output: Token[] = [];
-  const ops: { prec: number; assoc: 'l' | 'r'; tok: Token }[] = [];
-  let prev = null as Token | null;
-
-  const isUnary = (t: Token) =>
-    t.type === 'op' && (t.value === '-' || t.value === '+') &&
-    (prev === null || prev.type === 'op' || prev.type === 'lparen' || prev.type === 'comma');
-
-  for (const tok of tokens) {
-    if (isUnary(tok)) {
-      ops.push({ prec: 5, assoc: 'r', tok: { ...tok, value: tok.value === '-' ? 'neg' : 'pos' } });
-    } else if (tok.type === 'num') {
-      output.push(tok);
-    } else if (tok.type === 'ident') {
-      if (tok.value in ev.consts) output.push(tok);
-      else if (FUNCS_1.has(tok.value) || ['nthroot', 'gcd', 'lcm', '√', '∛'].includes(tok.value)) {
-        ops.push({ prec: 7, assoc: 'l', tok });
-      } else throw new CalcError(`Unknown name: ${tok.value}`);
-    } else if (tok.type === 'lparen') {
-      // function call? (ident that is a function was just pushed to ops)
-      ops.push({ prec: 0, assoc: 'l', tok });
-    } else if (tok.type === 'comma') {
-      while (ops.length && ops[ops.length - 1].tok.type !== 'lparen') {
-        output.push(ops.pop()!.tok);
-      }
-      if (!ops.length) throw new CalcError('Misplaced comma');
-      // mark arg separator: push as output sentinel handled at eval time via prec-0 lparen count
-    } else if (tok.type === 'percent') {
-      output.push({ type: 'percent', value: '%' });
-    } else if (tok.type === 'bang') {
-      output.push({ type: 'bang', value: '!' });
-    } else if (tok.type === 'op') {
-      const prec: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2 };
-      const p = prec[tok.value] ?? (tok.value === '^' ? 4 : 0);
-      while (
-        ops.length &&
-        ops[ops.length - 1].prec !== 0 &&
-        (ops[ops.length - 1].prec > p ||
-          (ops[ops.length-1].prec === p && (ops[ops.length - 1].assoc === 'l')))
-      ) {
-        output.push(ops.pop()!.tok);
-      }
-      ops.push({ prec: p === 0 ? 4 : p, assoc: tok.value === '^' ? 'r' : 'l', tok });
-    } else if (tok.type === 'rparen') {
-      let found = false;
-      while (ops.length) {
-        const top = ops.pop()!;
-        if (top.tok.type === 'lparen') { found = true; break; }
-        output.push(top.tok);
-      }
-      if (!found) throw new CalcError('Mismatched parentheses');
-    }
-    prev = tok;
-  }
-  while (ops.length) {
-    const t = ops.pop()!;
-    if (t.tok.type === 'lparen' || t.tok.type === 'rparen') throw new CalcError('Mismatched parentheses');
-    output.push(t.tok);
-  }
-
-  // Evaluate RPN
-  const st: number[] = [];
-  for (const tok of output) {
-    if (tok.type === 'num') { st.push(toNum(tok)); continue; }
-    if (tok.type === 'ident' && tok.value in ev.consts) { st.push(ev.consts[tok.value]); continue; }
-    if (tok.type === 'percent') {
-      const v = st.pop();
-      if (v === undefined) throw new CalcError('Invalid use of %');
-      st.push(v / 100);
-      continue;
-    }
-    if (tok.type === 'bang') {
-      const v = st.pop();
-      if (v === undefined) throw new CalcError('Invalid use of !');
-      st.push(ev.factorial(v));
-      continue;
-    }
-    if (tok.type === 'ident') {
-      const f = ev.funcs[tok.value];
-      if (!f) throw new CalcError(`Unknown function: ${tok.value}`);
-      const arity = FUNCS_1.has(tok.value) || ['√', '∛'].includes(tok.value) ? 1 : tok.value === 'nthroot' ? 2 : tok.value === 'gcd' || tok.value === 'lcm' ? 2 : 1;
-      if (st.length < arity) throw new CalcError(`Missing input for ${tok.value}`);
-      const args = st.splice(st.length - arity, arity);
-      st.push(f(...args));
-      continue;
-    }
-    if (tok.type === 'op') {
-      if (tok.value === 'neg') {
-        const v = st.pop();
-        if (v === undefined) throw new CalcError('Invalid expression');
-        st.push(-v);
-        continue;
-      }
-      if (tok.value === 'pos') continue;
-      if (st.length < 2) throw new CalcError('Invalid expression');
-      const b = st.pop()!, a = st.pop()!;
-      switch (tok.value) {
-        case '+': st.push(a + b); break;
-        case '-': st.push(a - b); break;
-        case '*': st.push(a * b); break;
-        case '/': if (b === 0) throw new CalcError('Cannot divide by zero'); st.push(a / b); break;
-        case '^': st.push(Math.pow(a, b)); break;
-        default: throw new CalcError(`Unknown operator ${tok.value}`);
-      }
-    }
-  }
-  if (st.length !== 1) throw new CalcError('Invalid expression');
-  const result = st[0];
-  if (Number.isNaN(result)) throw new CalcError('Result is not a number');
-  return result;
+  let i=0;
+  const atom=():number=>{const t=tokens[i++];if(!t)throw new CalcError('Missing expression');if(t.type==='num')return toNum(t);if(t.type==='lparen'){const v=parse(0);if(tokens[i++]?.type!=='rparen')throw new CalcError('Missing closing parenthesis');return v;}if(t.type==='ident'){if(t.value in ev.consts)return ev.consts[t.value];const f=ev.funcs[t.value];if(!f)throw new CalcError('Unknown name: '+t.value);if(tokens[i++]?.type!=='lparen')throw new CalcError('Expected ( after '+t.value);const args=[parse(0)];while(tokens[i]?.type==='comma'){i++;args.push(parse(0));}if(tokens[i++]?.type!=='rparen')throw new CalcError('Missing closing parenthesis');const arity=['nthroot','gcd','lcm','mod','ncr','npr','hypot'].includes(t.value)?2:1;if(args.length!==arity)throw new CalcError(t.value+' requires '+arity+' argument(s)');return f(...args);}throw new CalcError('Unexpected '+t.value);};
+  const parse=(min:number):number=>{let v:number;const t=tokens[i];if(t?.type==='op'&&['+','-'].includes(t.value)){i++;v=(t.value==='-'?-1:1)*parse(3);}else v=atom();while(i<tokens.length){const t=tokens[i];if(t.type==='bang'||t.type==='percent'){i++;v=t.type==='bang'?factorial(v):v/100;continue;}const implicit=['num','ident','lparen'].includes(t.type);const op=implicit?'*':t.type==='op'?t.value:'';const p=op==='+'||op==='-'?1:op==='*'||op==='/'?2:op==='^'?4:0;if(!p||p<min)break;if(!implicit)i++;const b=parse(p+(op==='^'?0:1));if(op==='/'&&b===0)throw new CalcError('Cannot divide by zero');v=op==='+'?v+b:op==='-'?v-b:op==='*'?v*b:op==='/'?v/b:v**b;}return v;};
+  const result=parse(0);if(i!==tokens.length)throw new CalcError('Invalid expression');if(!Number.isFinite(result))throw new CalcError('Result is outside the real finite range');return result;
 }
 
 // ─── Formatting ──────────────────────────────────────────────────────────────
