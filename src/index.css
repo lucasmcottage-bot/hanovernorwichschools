@@ -506,3 +506,32 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 .nexus-phone .nexus-graph-body>main>div { max-width:calc(100% - 65px); }
 .nexus-phone .nexus-graph button { min-height:32px; }
 @media(max-width:360px){.nexus-phone .nexus-phone-header>span{display:none;}.nexus-phone .nexus-phone-tab{font-size:10px;}}
+
+/* Dedicated touch calculator layouts. */
+.nexus-history-close { display:none; }
+.nexus-phone .nexus-history-close { display:inline-flex; }
+.nexus-phone .nexus-calculator { gap:8px; overflow-x:hidden; }
+.nexus-phone .nexus-calculator-body>div { gap:8px; }
+.nexus-phone .nexus-calc-display { padding:12px; }
+.nexus-phone .nexus-calc-display textarea { font-size:clamp(25px,7vw,38px); }
+.nexus-phone .nexus-calc-display span { overflow-wrap:anywhere; min-width:0; }
+.nexus-phone .nexus-calc-tools { gap:4px; }
+.nexus-phone .nexus-calc-tools button { min-width:40px; padding:6px; }
+.nexus-phone .nexus-basic-pad { gap:7px; }
+.nexus-phone .nexus-basic-pad button { min-height:48px; padding:9px 2px; font-size:22px; }
+.nexus-phone .nexus-scientific-pad { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+.nexus-phone .nexus-scientific-pad button { min-width:0; min-height:44px; padding:6px 2px; font-size:13px; }
+.nexus-phone .nexus-calculator-history { position:absolute; inset:8px; width:auto; max-height:none; }
+.nexus-phone .nexus-graph-mode button { min-height:44px; font-size:12px; }
+.nexus-phone .nexus-graph-toolbar { gap:5px; }
+.nexus-phone .nexus-graph-toolbar button { min-height:36px; padding:4px 6px; }
+.nexus-phone .nexus-graph-body>main { width:100%; height:46dvh; min-height:280px; }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-expressions { display:none; }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-body { flex:1 0 auto; }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-canvas { height:auto; flex:1 0 300px; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-canvas { position:absolute; visibility:hidden; pointer-events:none; width:100%; height:340px; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-expressions { max-height:none; flex:1 0 auto; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-body { flex:1 0 auto; }
+.nexus-phone .nexus-graph-zoom button { min-width:44px; min-height:44px; }
+.nexus-phone .nexus-graph-settings { max-height:calc(100% - 16px); overflow:auto; max-width:calc(100% - 68px); padding:10px; }
+.nexus-phone .nexus-graph-expressions input { min-width:0; }
