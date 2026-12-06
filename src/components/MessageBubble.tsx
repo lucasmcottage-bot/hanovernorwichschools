@@ -15,6 +15,8 @@ interface Props {
 export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback }: Props) {
   const isUser = message.role === 'user';
   const html = useSanitizedMarkdown(message.content);
+  const artifact = !isUser && !streaming ? message.content.match(/```html\s*\n([\s\S]*?)```/i)?.[1] : undefined;
+  const [preview, setPreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const [reported, setReported] = useState(false);
@@ -70,6 +72,10 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
           )}
         </div>
 
+        {artifact && !message.error && <div className="w-full min-w-0 rounded-xl border p-2" style={{borderColor:'var(--border)'}}>
+          <button className="btn-ghost text-xs" onClick={()=>setPreview(v=>!v)}>{preview ? 'Close preview' : 'Open Nexus Artifact'}</button>
+          {preview && <iframe title="Isolated Nexus artifact" sandbox="allow-scripts" referrerPolicy="no-referrer" className="mt-2 h-96 w-full rounded bg-white" srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'; frame-src \'none\'">' + artifact} />}
+        </div>}
         {!isUser && !streaming && message.error && onRegenerate && (
           <button className="btn-ghost px-2 py-1 text-xs" onClick={onRegenerate}><RefreshCw size={13} /> Try again</button>
         )}
