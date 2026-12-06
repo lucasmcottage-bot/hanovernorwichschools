@@ -21,6 +21,9 @@ const themes: { id: ThemeMode; label: string; icon: React.ReactNode; hint: strin
   { id: 'halloween', label: 'Halloween', icon: <Ghost size={18} />, hint: 'Spooky purple & pumpkin' },
   { id: 'ocean', label: 'Ocean', icon: <Waves size={18} />, hint: 'Deep blue and aqua' },
   { id: 'rose', label: 'Rose', icon: <Flower2 size={18} />, hint: 'Dark plum and pink' },
+  { id: 'midnight', label: 'Midnight', icon: <Moon size={18} />, hint: 'Near-black and electric violet' },
+  { id: 'forest', label: 'Forest', icon: <Flower2 size={18} />, hint: 'Deep green and mint' },
+  { id: 'sunset', label: 'Sunset', icon: <Sun size={18} />, hint: 'Warm burgundy and amber' },
 ];
 
 const complexities: { id: Complexity; label: string; hint: string }[] = [
