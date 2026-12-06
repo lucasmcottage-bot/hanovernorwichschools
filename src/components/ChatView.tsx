@@ -333,7 +333,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
             {!streaming&&messages.at(-1)?.role==='assistant'&&!messages.at(-1)?.error&&<div className="flex flex-wrap gap-2 pl-10">{['Explain further','Give an example','Summarize this'].map(p=><button key={p} className="rounded-full border px-3 py-1.5 text-xs" onClick={()=>setInput(p)}>{p}</button>)}</div>}
             {streaming && (
               <div className="flex items-center gap-2 px-12 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <span className="inline-block h-3 w-3 rounded-full animate-pulse" style={{ background: 'var(--text)' }} /> {progress}
+                <span className="nexus-thinking-mark"><NexusLogo size={24}/></span><span role="status">{progress}</span><span className="nexus-thinking-dots" aria-hidden="true"><i/><i/><i/></span>
               </div>
             )}
             <div />
