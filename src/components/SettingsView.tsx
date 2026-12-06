@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sun, Moon, Snowflake, Ghost, Check, Trash2, Info, Loader2, UserRound, LogOut } from 'lucide-react';
+import { Sun, Moon, Snowflake, Ghost, Check, Trash2, Info, Loader2, UserRound, LogOut, Waves, Flower2 } from 'lucide-react';
 import type { Complexity, Settings, ThemeMode } from '../types';
 import { signInEmail, signUpEmail, deleteAccount, authAvailable } from '../lib/auth';
 
@@ -19,6 +19,8 @@ const themes: { id: ThemeMode; label: string; icon: React.ReactNode; hint: strin
   { id: 'dark', label: 'Dark', icon: <Moon size={18} />, hint: 'Easy on the eyes' },
   { id: 'christmas', label: 'Christmas', icon: <Snowflake size={18} />, hint: 'Dark pine, red & gold' },
   { id: 'halloween', label: 'Halloween', icon: <Ghost size={18} />, hint: 'Spooky purple & pumpkin' },
+  { id: 'ocean', label: 'Ocean', icon: <Waves size={18} />, hint: 'Deep blue and aqua' },
+  { id: 'rose', label: 'Rose', icon: <Flower2 size={18} />, hint: 'Dark plum and pink' },
 ];
 
 const complexities: { id: Complexity; label: string; hint: string }[] = [
@@ -194,7 +196,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
             Appearance
           </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((t) => {
               const active = settings.theme === t.id;
               return (
@@ -216,6 +218,52 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
                 </button>
               );
             })}
+          </div>
+        </section>
+
+        <section className="card">
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            Text and controls
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1 text-sm">
+              <span className="block font-medium">Font</span>
+              <select className="input-base" value={settings.fontFamily} onChange={(e) => onChange({ fontFamily: e.target.value as Settings['fontFamily'] })}>
+                <option value="system">System</option><option value="inter">Inter-style</option><option value="mono">JetBrains Mono</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="block font-medium">Text size</span>
+              <select className="input-base" value={settings.fontSize} onChange={(e) => onChange({ fontSize: e.target.value as Settings['fontSize'] })}>
+                <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="block font-medium">Text color</span>
+              <select className="input-base" value={settings.textColor} onChange={(e) => onChange({ textColor: e.target.value })}>
+                <option value="auto">Auto (theme default)</option><option value="#ffffff">White</option><option value="#e2e8f0">Soft grey</option><option value="#fde68a">Warm yellow</option><option value="#bfdbfe">Light blue</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="block font-medium">Accent color</span>
+              <select className="input-base" value={settings.accentColor} onChange={(e) => onChange({ accentColor: e.target.value })}>
+                <option value="auto">Auto (theme default)</option><option value="#10a37f">Nexus green</option><option value="#38bdf8">Blue</option><option value="#a78bfa">Purple</option><option value="#f472b6">Pink</option><option value="#f59e0b">Amber</option>
+              </select>
+            </label>
+          </div>
+          <div className="mt-4 space-y-3">
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span><strong>Bold body text</strong><span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>Headings and titles always stay bold</span></span>
+              <input type="checkbox" checked={settings.boldText} onChange={(e) => onChange({ boldText: e.target.checked })} />
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span><strong>Button animations</strong><span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>Turn off motion effects</span></span>
+              <input type="checkbox" checked={settings.animations} onChange={(e) => onChange({ animations: e.target.checked })} />
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span><strong>Vibration</strong><span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>Uses device haptics when supported</span></span>
+              <input type="checkbox" checked={settings.vibration} onChange={(e) => onChange({ vibration: e.target.checked })} />
+            </label>
           </div>
         </section>
 
