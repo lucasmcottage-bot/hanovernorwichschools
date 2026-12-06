@@ -23,10 +23,17 @@ export function saveJSON(key: string, value: unknown): void {
 export function loadSettings(): Settings {
   const s = loadJSON<Partial<Settings>>('wc:settings', {});
   return {
-    theme: (['light', 'dark', 'christmas', 'halloween'] as ThemeMode[]).includes(s.theme as ThemeMode)
+    theme: (['light', 'dark', 'christmas', 'halloween', 'ocean', 'rose'] as ThemeMode[]).includes(s.theme as ThemeMode)
       ? (s.theme as ThemeMode)
       : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     complexity: s.complexity === 'simple' || s.complexity === 'detailed' ? s.complexity : 'normal',
+    fontFamily: s.fontFamily === 'inter' || s.fontFamily === 'mono' ? s.fontFamily : 'system',
+    fontSize: s.fontSize === 'small' || s.fontSize === 'large' ? s.fontSize : 'medium',
+    boldText: s.boldText === true,
+    textColor: typeof s.textColor === 'string' ? s.textColor : 'auto',
+    accentColor: typeof s.accentColor === 'string' ? s.accentColor : 'auto',
+    animations: s.animations !== false,
+    vibration: s.vibration === true,
   };
 }
 
