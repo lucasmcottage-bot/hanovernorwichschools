@@ -364,3 +364,17 @@
   pointer-events: none;
   filter: hue-rotate(0deg);
 }
+
+/* Consistent tactile feedback for every enabled button. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.no-animations) button:not(:disabled):not([aria-disabled="true"]) {
+    scale: 1;
+    transition: scale 160ms cubic-bezier(.2,.8,.2,1), filter 160ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  :root:not(.no-animations) button:not(:disabled):not([aria-disabled="true"]):active {
+    scale: .92;
+    filter: brightness(.88);
+    transition-duration: 55ms;
+  }
+}
+.no-animations button { scale: 1 !important; }
