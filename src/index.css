@@ -57,6 +57,22 @@
     --xmas-red: #d4453a;
   }
 
+  .theme-ocean {
+    --bg: #071a2b; --bg-secondary: #061321; --bg-tertiary: #102b43;
+    --surface: #102b43; --sidebar: #061321; --border: #1d405c;
+    --text: #e9f5ff; --text-secondary: #a8c5dc; --accent: #38bdf8;
+    --accent-hover: #0ea5e9; --accent-text: #062033; --danger: #fb7185;
+    --bubble-user: #16354f; --shadow: 0 2px 12px rgba(0,0,0,.4);
+  }
+
+  .theme-rose {
+    --bg: #24151d; --bg-secondary: #1a1016; --bg-tertiary: #38232f;
+    --surface: #38232f; --sidebar: #1a1016; --border: #543548;
+    --text: #fff0f5; --text-secondary: #d2aebe; --accent: #f472b6;
+    --accent-hover: #ec4899; --accent-text: #2a1020; --danger: #fb7185;
+    --bubble-user: #482b3c; --shadow: 0 2px 12px rgba(0,0,0,.4);
+  }
+
   .theme-halloween {
     --bg: #17111c;
     --bg-secondary: #100b14;
@@ -82,25 +98,40 @@
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
-    font-weight: 700;
+    font-family: var(--font-family, system-ui, sans-serif);
+    font-size: var(--font-size, 16px);
+    font-weight: var(--user-font-weight, 400);
+    color: var(--user-text-color, var(--text));
     -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
-    font-weight: 700;
+    font-family: var(--font-family, system-ui, sans-serif);
+    font-weight: 800;
     letter-spacing: 0;
   }
 
   .font-display {
-    font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
+    font-family: var(--font-family, system-ui, sans-serif);
     font-weight: 700;
     letter-spacing: 0;
   }
 
   * {
     border-color: var(--border);
+  }
+
+  :root[data-font='system'] { --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  :root[data-font='inter'] { --font-family: Inter, system-ui, sans-serif; }
+  :root[data-font='mono'] { --font-family: 'JetBrains Mono', monospace; }
+  :root[data-font-size='small'] { --font-size: 14px; }
+  :root[data-font-size='medium'] { --font-size: 16px; }
+  :root[data-font-size='large'] { --font-size: 18px; }
+  .no-animations *, .no-animations *::before, .no-animations *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
