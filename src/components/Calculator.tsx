@@ -171,7 +171,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   ];
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-4 overflow-y-auto p-4 md:p-6">
+    <div className="nexus-calculator mx-auto flex h-full w-full max-w-5xl flex-col gap-4 overflow-y-auto p-4 md:p-6">
       <div><h2 className="text-xl font-semibold">Calculator</h2><p className="text-xs opacity-60">Nexus • Precision tools</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl border p-0.5" style={{ background: 'var(--surface)' }}>
@@ -204,7 +204,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4">
+      <div className="nexus-calculator-body flex min-h-0 flex-1 gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {/* Display */}
           <div
@@ -290,7 +290,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
         {/* History drawer (desktop side, mobile overlay) */}
         {showHistory && (
           <aside
-            className="fixed inset-x-4 bottom-4 top-20 z-30 flex-col rounded-2xl border p-4 md:static md:inset-auto md:flex md:w-64 md:shrink-0"
+            className="nexus-calculator-history fixed inset-x-4 bottom-4 top-20 z-30 flex-col rounded-2xl border p-4 md:static md:inset-auto md:flex md:w-64 md:shrink-0"
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow)' }}
           >
             <div className="mb-3 flex items-center justify-between">
