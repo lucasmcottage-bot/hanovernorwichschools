@@ -1,3 +1,4 @@
+# Verify the Gemini Interactions API after each backend update.
 name: Gemini live smoke test
 
 on:
