@@ -21,8 +21,19 @@ export function compileMath(source:string,angle:AngleMode,definitions:string[]=[
  function parse(src:string,depth=0):Fn {
  if(depth>8)throw Error('Recursive function');
  const str=src.replace(/\s+/g,'').replace(/²/g,'^2').replace(/³/g,'^3').replace(/π/g,'pi').replace(/θ/g,'t').replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/√/g,'sqrt');
- const tokens=str.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z]+[0-9]*|[()+\-*/^!,%]/g)||[];
- if(tokens.join('')!==str)throw Error('Invalid expression');
+ const rawTokens=str.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|log2|[a-zA-Z]+|[()+\-*/^!,%]/g)||[];
+ if(rawTokens.join('')!==str)throw Error('Invalid expression');
+ // Insert explicit multiplication between adjacent operands, preserving function calls.
+ const tokens:string[]=[];
+ for(const t of rawTokens){
+   const prev=tokens[tokens.length-1];
+   const ends=prev!==undefined&&(/^[a-zA-Z\d.]/.test(prev)||prev===')'||prev==='!'||prev==='%');
+   const starts=/^[a-zA-Z\d.(]/.test(t);
+   const call=t==='('&&prev!==undefined&&(Object.prototype.hasOwnProperty.call(ev.funcs,prev)||Object.prototype.hasOwnProperty.call(defs,prev)||['derivative','integral','sum','product'].includes(prev));
+   if(ends&&starts&&!call)tokens.push('*');
+   tokens.push(t);
+ }
+ 
  let i=0;
  const atom=():Fn=>{const t=tokens[i++];if(!t)throw Error('Missing expression');if(t==='('){const f=expr(0);if(tokens[i++]!==')')throw Error('Missing )');return f;}if(/^[\d.]/.test(t)){const n=Number(t);return()=>n;}if(t in ev.consts)return()=>ev.consts[t];if(t in ev.funcs||t in defs||t==='derivative'||t==='integral'||t==='sum'||t==='product'){if(tokens[i++]!=='(')throw Error('Expected (');const f=expr(0);if(t==='integral'||t==='sum'||t==='product'){if(tokens[i++]!==',')throw Error('Expected comma');const lo=expr(0);if(tokens[i++]!==',')throw Error('Expected comma');const hi=expr(0);if(tokens[i++]!==')')throw Error('Expected )');return v=>{const a=lo(v),b=hi(v);if(t==='sum'||t==='product'){if(!Number.isFinite(a+b)||b-a>10000)return NaN;let result=t==='sum'?0:1;for(let k=Math.ceil(a);k<=Math.floor(b);k++){const n=f({...v,x:k,n:k});result=t==='sum'?result+n:result*n;}return result;}const h=(b-a)/128;let sum=0;for(let j=0;j<=128;j++)sum+=(j===0||j===128?1:j%2?4:2)*f({...v,x:a+j*h});return sum*h/3;};}const args=[f];while(tokens[i]===','){i++;args.push(expr(0));}if(tokens[i++]!==')')throw Error('Expected )');if(t==='derivative')return v=>(f({...v,x:v.x+1e-5})-f({...v,x:v.x-1e-5}))/2e-5;if(t in defs){const d=defs[t],body=parse(d.body,depth+1);return v=>body({...v,[d.arg]:f(v)});}return v=>ev.funcs[t](...args.map(a=>a(v)));}if(/^[a-z]+$/.test(t))return v=>[...t].reduce((n,k)=>n*(v[k]??NaN),1);throw Error('Unexpected token');};
  const expr=(min:number):Fn=>{let left:Fn;if(tokens[i]==='-'||tokens[i]==='+'){const neg=tokens[i++]==='-',f=expr(3);left=v=>(neg?-1:1)*f(v);}else left=atom();while(i<tokens.length){const t=tokens[i];if(t==='!'||t==='%'){i++;const a=left;left=t==='!'?v=>ev.factorial(a(v)):v=>a(v)/100;continue;}const implicit=/^[a-zA-Z\d.(]/.test(t);const op=implicit?'*':t;const p=op==='+'||op==='-'?1:op==='*'||op==='/'?2:op==='^'?4:0;if(!p||p<min)break;if(!implicit)i++;const a=left,b=expr(p+(op==='^'?0:1));left=v=>{const x=a(v),y=b(v);return op==='+'?x+y:op==='-'?x-y:op==='*'?x*y:op==='/'?x/y:x**y;};}return left;};
