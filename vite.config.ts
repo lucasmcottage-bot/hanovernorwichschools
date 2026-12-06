@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: '/hanovernorwichschools/',
+  base: process.env.VERCEL === '1' ? '/' : '/hanovernorwichschools/',
   plugins: [react()],
   resolve: {
     alias: {
