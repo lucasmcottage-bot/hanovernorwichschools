@@ -1,5 +1,5 @@
 -- Durable rate limits for the public Gemini edge function.
--- The table is only writable through the SECURITY DEFINER RPC by service_role.
+-- The table is only writable through the SECURITY INVOKER RPC by service_role.
 CREATE TABLE IF NOT EXISTS public.gemini_rate_limits (
   bucket text PRIMARY KEY,
   window_started_at timestamptz NOT NULL,
