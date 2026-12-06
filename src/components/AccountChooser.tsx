@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Mail, UserRound, Loader2, ArrowLeft, ShieldCheck } from 'lucide-react';
 import NexusLogo from './NexusLogo';
-import { signInEmail, signUpEmail, type AuthResult } from '../lib/auth';
+import { signInEmail, signUpEmail, resendSignupConfirmation, type AuthResult } from '../lib/auth';
 
 interface Props {
   onSignedIn: (email: string) => void;
@@ -17,6 +17,7 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [resendBusy, setResendBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,9 +126,16 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
                 </p>
               )}
               {notice && (
-                <p className="rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ background: 'var(--bg-tertiary)', color: 'var(--accent)' }}>
-                  {notice}
-                </p>
+                <div className="rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-tertiary)', color: 'var(--accent)' }}>
+                  <p className="font-semibold">{notice}</p>
+                  {mode === 'signup' && <button type="button" className="mt-2 underline" disabled={resendBusy || !email.trim()} onClick={async () => {
+                    setResendBusy(true);
+                    const result = await resendSignupConfirmation(email.trim());
+                    setResendBusy(false);
+                    if (result.ok) setNotice('Confirmation email requested again. Check inbox and spam.');
+                    else setError(result.message);
+                  }}>{resendBusy ? 'Sending…' : 'Resend confirmation email'}</button>}
+                </div>
               )}
               <button type="submit" className="btn-primary w-full !py-3" disabled={busy}>
                 {busy ? (
