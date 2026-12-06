@@ -246,6 +246,10 @@ export default function App() {
   if (mode === 'choose') {
     return (
       <AccountChooser
+        onGuest={() => {
+          setAccountEmail(null);
+          setMode('app');
+        }}
         onSignedIn={(email) => {
           setAccountEmail(email);
           setMode('app');
