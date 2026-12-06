@@ -80,7 +80,7 @@ function keyStyle(tone: Key['tone']): React.CSSProperties {
   }
 }
 
-export default function Calculator({ initialExpr }: { initialExpr?: string }) {
+export default function Calculator({ initialExpr, phoneLayout=false }: { initialExpr?: string; phoneLayout?:boolean }) {
   const [input, setInput] = useState(initialExpr ?? '');
   const [angle, setAngle] = useState<AngleMode>('deg');
   const [memory, setMemory] = useState<number>(() => (()=>{try{return Number(localStorage.getItem(MEMORY_KEY)||0)||0;}catch{return 0;}})());
@@ -97,11 +97,15 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   const [past,setPast]=useState<string[]>([]),[future,setFuture]=useState<string[]>([]);
   const [finished,setFinished]=useState(false);
   const [notice,setNotice]=useState('');
-  const update=(value:string)=>{setPast(p=>[...p.slice(-99),input]);setFuture([]);setInput(value);setFinished(false);setError('');};
+  const update=(value:string)=>{selection.current=null;setPast(p=>[...p.slice(-99),input]);setFuture([]);setInput(value);setFinished(false);setError('');};
   const undo=()=>{if(!past.length)return;setFuture(f=>[input,...f]);setInput(past[past.length-1]);setPast(p=>p.slice(0,-1));setFinished(false);setError('');};
   const redo=()=>{if(!future.length)return;setPast(p=>[...p,input]);setInput(future[0]);setFuture(f=>f.slice(1));setFinished(false);setError('');};
   const display=(n:number)=>{if(format==='scientific')return n.toExponential(10);if(format==='fraction'){for(let d=1;d<=10000;d++){const k=Math.round(n*d);if(Number.isSafeInteger(k)&&Math.abs(n-k/d)<1e-12*Math.max(1,Math.abs(n)))return d===1?String(k):k+'/'+d;}}return formatResult(n);};
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [nativeKeyboard,setNativeKeyboard]=useState(false);
+  const selection=useRef<{start:number;end:number}|null>(null);
+  const rememberSelection=()=>{const el=inputRef.current;if(el)selection.current={start:el.selectionStart,end:el.selectionEnd};};
+  const placeCaret=(at:number)=>{selection.current={start:at,end:at};requestAnimationFrame(()=>{const el=inputRef.current;if(!el)return;if(!phoneLayout||nativeKeyboard)el.focus();el.setSelectionRange(at,at);});};
 
   useEffect(() => {
     try{localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100)));}catch{/* storage unavailable */}
@@ -118,7 +122,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   }, [input, angle,format]);
 
   const insert = (text: string) => {
-    const el=inputRef.current;const fresh=finished&&!/^[+*/^%!-]/.test(text);const a=fresh?0:el?.selectionStart??input.length,b=fresh?0:el?.selectionEnd??a,base=fresh?'':input;update(base.slice(0,a)+text+base.slice(b));requestAnimationFrame(()=>{el?.focus();el?.setSelectionRange(a+text.length,a+text.length);});
+    const el=inputRef.current;const fresh=finished&&!/^[+*/^%!-]/.test(text);const a=fresh?0:(phoneLayout?selection.current?.start:el?.selectionStart)??input.length,b=fresh?0:(phoneLayout?selection.current?.end:el?.selectionEnd)??a,base=fresh?'':input;update(base.slice(0,a)+text+base.slice(b));placeCaret(a+text.length);
   };
 
   const press = (k: Key) => {
@@ -153,7 +157,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
     setError('');
   };
 
-  const backspace = () => {const el=inputRef.current,a=el?.selectionStart??input.length,b=el?.selectionEnd??a,k=a===b?Math.max(0,a-1):a;update(input.slice(0,k)+input.slice(b));requestAnimationFrame(()=>{el?.focus();el?.setSelectionRange(k,k);});};
+  const backspace = () => {const el=inputRef.current,a=(phoneLayout?selection.current?.start:el?.selectionStart)??input.length,b=(phoneLayout?selection.current?.end:el?.selectionEnd)??a,k=a===b?Math.max(0,a-1):a;update(input.slice(0,k)+input.slice(b));placeCaret(k);};
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}else if (e.key === 'Enter') { e.preventDefault(); doEquals(); }
@@ -208,15 +212,21 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {/* Display */}
           <div
-            className="rounded-2xl border px-4 py-4 transition-all"
+            className="nexus-calc-display rounded-2xl border px-4 py-4 transition-all"
             style={{ background: 'var(--surface)', borderColor: error ? 'var(--danger)' : 'var(--border)' }}
           >
             <div className="mb-2 flex items-center justify-between text-xs opacity-70"><span>{lastExpression||'Ready'}</span><span>{angle.toUpperCase()}</span></div><textarea
               ref={inputRef}
+              inputMode={phoneLayout&&!nativeKeyboard?'none':'text'}
+              readOnly={phoneLayout&&!nativeKeyboard}
+              onSelect={rememberSelection}
+              onClick={rememberSelection}
+              autoCapitalize="off"
+              autoCorrect="off"
               value={input}
               onChange={(e) => { update(e.target.value); }}
               onKeyDown={handleKeyDown}
-              rows={2}
+              rows={phoneLayout?1:2}
               spellCheck={false}
               className="w-full resize-none bg-transparent text-right text-3xl font-medium tabular-nums outline-none md:text-4xl"
               style={{ color: 'var(--text)' }}
@@ -233,10 +243,10 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" title="Undo" disabled={!past.length} onClick={undo}><Undo2 size={16}/></button><button className="btn-ghost" title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={16}/></button><button className="btn-ghost" title="Copy result" onClick={async()=>{try{await navigator.clipboard.writeText(liveResult??input);setNotice('Copied');}catch{setNotice('Copy failed');}}}><Copy size={16}/></button><button className="btn-ghost" onClick={backspace}><Delete size={16}/></button><button className="btn-ghost text-xs" onClick={()=>press({label:'Ans',push:'ANS'})}>Ans</button><button className="btn-ghost text-xs" onClick={()=>press({label:'±',push:'NEG'})}>±</button><select aria-label="Result format" className="ml-auto rounded border bg-[var(--surface)] p-2 text-xs" value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="decimal">Decimal</option><option value="fraction">Fraction</option><option value="scientific">Scientific</option></select><span className="text-xs">{notice}</span></div>
+          <div className="nexus-calc-tools flex flex-wrap items-center gap-2">{phoneLayout&&<button className="btn-ghost text-xs" onClick={()=>{setNativeKeyboard(v=>!v);if(!nativeKeyboard)requestAnimationFrame(()=>inputRef.current?.focus());else inputRef.current?.blur();}}>{nativeKeyboard?"Hide keyboard":"Type"}</button>}<button className="btn-ghost" title="Undo" disabled={!past.length} onClick={undo}><Undo2 size={16}/></button><button className="btn-ghost" title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={16}/></button><button className="btn-ghost" title="Copy result" onClick={async()=>{try{await navigator.clipboard.writeText(liveResult??input);setNotice('Copied');}catch{setNotice('Copy failed');}}}><Copy size={16}/></button><button className="btn-ghost" onClick={backspace}><Delete size={16}/></button><button className="btn-ghost text-xs" onClick={()=>press({label:'Ans',push:'ANS'})}>Ans</button><button className="btn-ghost text-xs" onClick={()=>press({label:'±',push:'NEG'})}>±</button><select aria-label="Result format" className="ml-auto rounded border bg-[var(--surface)] p-2 text-xs" value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="decimal">Decimal</option><option value="fraction">Fraction</option><option value="scientific">Scientific</option></select><span className="text-xs">{notice}</span></div>
           {/* Scientific pad */}
           {showSci && (
-            <div className="grid grid-cols-6 gap-2">
+            <div className="nexus-scientific-pad grid grid-cols-6 gap-2">
               {(advanced?[...sciKeys,...extraKeys]:sciKeys).map((k, i) => (
                 <button
                   key={i}
@@ -266,7 +276,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
           </div>}
 
           {/* Basic keypad */}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="nexus-basic-pad grid grid-cols-4 gap-2">
             {rows.flat().map((k, i) => (
               <button
                 key={i}
@@ -303,7 +313,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
                 >
                   <Trash2 size={15} />
                 </button>
-                <button className="btn-ghost p-1.5 md:hidden" onClick={() => setShowHistory(false)}>
+                <button className="btn-ghost p-1.5 nexus-history-close" onClick={() => setShowHistory(false)}>
                   <X size={15} />
                 </button>
               </div>
