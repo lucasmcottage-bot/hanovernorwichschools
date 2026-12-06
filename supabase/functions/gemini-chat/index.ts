@@ -80,7 +80,7 @@ function isValidContents(value: unknown): value is Content[] {
 // Signed-in requests are separately validated against Supabase Auth.
 async function authorizeRequest(req: Request): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const looksLikeProjectKey = apiKey.startsWith("sb_publishable_") || apiKey.startsWith("eyJ");
 
   if (!looksLikeProjectKey || !bearer) return false;
