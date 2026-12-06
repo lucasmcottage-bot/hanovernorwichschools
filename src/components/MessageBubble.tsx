@@ -69,6 +69,9 @@ export function MessageBubble({ message, streaming, onRegenerate, onFeedback }: 
           )}
         </div>
 
+        {!isUser && !streaming && message.error && onRegenerate && (
+          <button className="btn-ghost px-2 py-1 text-xs" onClick={onRegenerate}><RefreshCw size={13} /> Try again</button>
+        )}
         {!isUser && !streaming && !message.error && (
           <div className="flex flex-wrap gap-1 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100">
             <button className="btn-ghost px-2 py-1 text-xs" onClick={copy} title="Copy response">
