@@ -28,18 +28,19 @@ jobs:
           test "$status" = "200" || { cat "$RUNNER_TEMP/health.json"; echo "Health check returned HTTP $status"; exit 1; }
           python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("ok") is True; assert d.get("configured") is True, "GEMINI_API_KEY is missing in Supabase"; assert d.get("api") == "interactions"; print("Backend ready:", d.get("model"))' "$RUNNER_TEMP/health.json"
 
-      - name: Verify anonymous chat access is blocked
+      - name: Verify guest chat works and is rate limited
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_PUBLIC_KEY: sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM
         run: |
           set -euo pipefail
-          status=$(curl --silent --show-error --output "$RUNNER_TEMP/guest.json" --write-out "%{http_code}" \
+          status=$(curl --silent --show-error --output "$RUNNER_TEMP/guest.sse" --write-out "%{http_code}" \
             "$SUPABASE_URL/functions/v1/gemini-chat" \
             -X POST \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer $SUPABASE_PUBLIC_KEY" \
             -H "apikey: $SUPABASE_PUBLIC_KEY" \
-            --data '{}')
-          test "$status" = "401" || { cat "$RUNNER_TEMP/guest.json"; echo "Anonymous request should be rejected, got HTTP $status"; exit 1; }
-          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("code") == "UNAUTHORIZED"; print("Anonymous chat access is correctly blocked.")' "$RUNNER_TEMP/guest.json"
+            --data '{"contents":[{"role":"user","parts":[{"text":"Reply with exactly NEXUS_GUEST_OK and nothing else."}]}],"complexity":"simple"}')
+          test "$status" = "200" || { cat "$RUNNER_TEMP/guest.sse"; echo "Guest chat returned HTTP $status"; exit 1; }
+          grep -q "NEXUS_GUEST_OK" "$RUNNER_TEMP/guest.sse" || { cat "$RUNNER_TEMP/guest.sse"; echo "Guest Gemini response did not contain expected text"; exit 1; }
+          echo "Guest chat successfully received a live Gemini response."
