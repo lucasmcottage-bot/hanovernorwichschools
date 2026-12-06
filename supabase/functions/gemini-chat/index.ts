@@ -294,7 +294,6 @@ Deno.serve(async (req: Request) => {
     const stream = new ReadableStream({
       async start(controller) {
         const reader = upstream.body!.getReader();
-        const decoder = new TextDecoder();
         try {
           while (true) {
             const { done, value } = await reader.read();
