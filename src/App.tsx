@@ -474,9 +474,9 @@ export default function App() {
 
         <div key={view} className="nexus-view-enter min-h-0 flex-1">
           {view === 'calculator' ? (
-            <Calculator />
+            <Calculator phoneLayout={phoneLayout} />
           ) : view === 'graphing' ? (
-            <GraphingCalculator />
+            <GraphingCalculator phoneLayout={phoneLayout} />
           ) : view === 'settings' ? (
             <SettingsView
               settings={settings}
