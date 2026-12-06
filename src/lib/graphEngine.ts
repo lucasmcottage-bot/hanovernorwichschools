@@ -26,6 +26,8 @@ export function compileList(source:string,vars:Scope,angle:AngleMode,defs:string
  const t=source.trim();
  const named=defs.find(d=>d.trim().startsWith(t+'=')||d.trim().startsWith(t+' ='));
  if(/^[a-z]$/.test(t)&&named)return compileList(named.slice(named.indexOf('=')+1),vars,angle,defs,depth+1);
+ const fn=t.match(/^(sort|reverse|unique)\((.*)\)$/);if(fn){const a=compileList(fn[2],vars,angle,defs,depth+1);if(!a)return null;return fn[1]==='sort'?[...a].sort((x,y)=>x-y):fn[1]==='reverse'?[...a].reverse():[...new Set(a)];}
+ let level=0;for(let i=t.length-1;i>0;i--){const ch=t[i];if('])}'.includes(ch))level++;if('[({'.includes(ch))level--;if(level!==0||!'+-*/'.includes(ch)||'+-*/^'.includes(t[i-1]))continue;const left=t.slice(0,i),right=t.slice(i+1),a=compileList(left,vars,angle,defs,depth+1),b=compileList(right,vars,angle,defs,depth+1);if(!a&&!b)continue;try{const n=a?.length??b!.length;if(a&&b&&a.length!==b.length)return null;const x=a??Array(n).fill(compileMath(left,angle,defs)(vars)),y=b??Array(n).fill(compileMath(right,angle,defs)(vars));const out=x.map((v,j)=>ch==='+'?v+y[j]:ch==='-'?v-y[j]:ch==='*'?v*y[j]:v/y[j]);return out.every(Number.isFinite)?out:null;}catch{return null;}}
  if(!t.startsWith('[')||!t.endsWith(']'))return null;
  try{const body=t.slice(1,-1),parts=body.split(/\.\.\.|…/);const evalN=(v:string)=>compileMath(v,angle,defs)(vars);
  if(parts.length===2){const start=parts[0].replace(/,$/,'').split(',').map(evalN),end=evalN(parts[1].replace(/^,/,'')),a=start[0],step=start.length>1?start[1]-a:1;if(!Number.isFinite(a+step+end)||step===0)return null;const count=Math.floor((end-a)/step+1e-10)+1;if(count<0||count>10000)return null;return Array.from({length:count},(_,i)=>a+i*step);}
