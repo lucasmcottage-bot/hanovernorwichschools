@@ -3,7 +3,7 @@ import type {AngleMode} from '../types';
 function splitTopLevel(s:string){let depth=0,last=0;const result:string[]=[];for(let i=0;i<s.length;i++){if('([{'.includes(s[i]))depth++;else if(')]}'.includes(s[i]))depth--;else if(s[i]===','&&depth===0){result.push(s.slice(last,i));last=i+1;}}result.push(s.slice(last));return result;}
 // Normalize pasted and mobile keyboard notation before parsing.
 export function normalizeGraphExpression(source:string):string {
- return source.replace(/²/g,'^2').replace(/³/g,'^3').normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'').replace(/[−–—]/g,'-').replace(/[×·⋅]/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=').trim();
+ return source.replace(/²/g,'^2').replace(/³/g,'^3').normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'').replace(/[−–—]/g,'-').replace(/[×·⋅]/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[Хх]/g,'x').replace(/[Уу]/g,'y').replace(/(?<![A-Za-z])[XYT](?![A-Za-z])/g,c=>c.toLowerCase()).trim();
 }
 type Scope=Record<string,number>;
 type Fn=(v:Scope)=>number;
