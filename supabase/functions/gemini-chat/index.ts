@@ -77,10 +77,25 @@ async function checkRateLimit(req: Request): Promise<boolean> {
     throw new Error('Rate limiting is not configured.');
   }
 
+  // Supabase verifies the JWT before invoking this function (verify_jwt = true).
+  // Use a stable authenticated user ID when available; guests are grouped by gateway IP.
+  let userId: string | null = null;
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  if (bearer) {
+    try {
+      const payload = bearer.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+      if (typeof claims.sub === 'string' && claims.sub !== 'anon') userId = claims.sub;
+    } catch {
+      // The gateway validates the token; malformed claims fall back to IP grouping.
+    }
+  }
+
   const forwarded = req.headers.get('cf-connecting-ip') ??
     req.headers.get('x-real-ip') ??
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  if (!forwarded) throw new Error('Client address is unavailable.');
+  const identity = userId ? `user:${userId}` : forwarded ? `ip:${forwarded}` : null;
+  if (!identity) throw new Error('Client identity is unavailable.');
 
   const hmacKey = await crypto.subtle.importKey(
     'raw',
@@ -89,7 +104,7 @@ async function checkRateLimit(req: Request): Promise<boolean> {
     false,
     ['sign'],
   );
-  const signature = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(forwarded));
+  const signature = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(identity));
   const clientHash = Array.from(new Uint8Array(signature))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
