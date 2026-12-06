@@ -10,7 +10,7 @@ interface Props {
 
 type Mode = 'choose' | 'signin' | 'signup';
 
-export default function AccountChooser({ onSignedIn, onGuest, onBack }: Props) {
+export default function AccountChooser({ onSignedIn, onGuest }: Props) {
   const [mode, setMode] = useState<Mode>('choose');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
