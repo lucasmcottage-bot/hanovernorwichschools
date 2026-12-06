@@ -1,4 +1,5 @@
 import type { Complexity, Conversation, Message } from '../types';
+import { authClient } from './auth';
 
 // Reads Supabase client config from env (injected at build time)
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -83,9 +84,13 @@ export async function streamChat(
   }
 
   const url = `${SUPABASE_URL}/functions/v1/gemini-chat`;
+  const { data: sessionData } = authClient
+    ? await authClient.auth.getSession()
+    : { data: { session: null } };
+  const accessToken = sessionData.session?.access_token ?? SUPABASE_ANON_KEY;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    Authorization: `Bearer ${accessToken}`,
     Apikey: SUPABASE_ANON_KEY ?? '',
   };
   const res = await fetch(url, {
