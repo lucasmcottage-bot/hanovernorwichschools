@@ -33,19 +33,10 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
-  const [requestTimes, setRequestTimes] = useState<number[]>([]);
-  const [clock, setClock] = useState(Date.now());
   const fileRef = useRef<HTMLInputElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   const messages = conversation.messages;
-  const recentRequests = requestTimes.filter((time) => clock - time < 60_000);
-  const questionsLeft = Math.max(0, 7 - recentRequests.length);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
   const lastMessageContent = messages[messages.length - 1]?.content;
 
   // Keep the newest text in view on every chunk while following
@@ -117,15 +108,6 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     const text = (overrideText ?? input).trim();
     const atts = overrideAttachments ?? attachments;
     if ((!text && atts.length === 0) || streaming) return;
-    const now = Date.now();
-    const recent = requestTimes.filter((time) => now - time < 60_000);
-    if (recent.length >= 7) {
-      setFileError('You have used all 7 questions for this minute. Wait a little, then try again.');
-      return;
-    }
-    setRequestTimes([...recent, now]);
-    setClock(now);
-
     setFileError('');
     let base: Message[];
     let userMsg: Message | null = null;
@@ -409,7 +391,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
             )}
           </div>
           <p className="mt-2 text-center text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-            {questionsLeft} of 7 questions left this minute · Images, PDFs and documents can be attached.
+            Images, PDFs and documents can be attached.
           </p>
         </div>
       </div>
