@@ -205,7 +205,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       configured: Boolean(Deno.env.get("GEMINI_API_KEY")),
       api: "interactions",
-      model: Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen",
+      model: "gemini-3.5-flash-lite",
     }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -268,7 +268,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen";
+    const model = "gemini-3.5-flash-lite";
     const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1beta" } });
     const responseStream = await ai.interactions.create({
       model,
