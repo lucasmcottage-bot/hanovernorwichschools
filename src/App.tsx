@@ -32,6 +32,9 @@ function newConversation(): Conversation {
 }
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('nexus:unlocked') === 'yes');
+  const [entryPassword, setEntryPassword] = useState('');
+  const [entryError, setEntryError] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -234,6 +237,26 @@ export default function App() {
       return [conv];
     });
   }, []);
+
+  if (!unlocked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4" style={{ background: 'var(--bg)' }}>
+        <form className="card w-full max-w-sm space-y-4" onSubmit={(e) => {
+          e.preventDefault();
+          if (entryPassword !== '2438') { setEntryError(true); return; }
+          sessionStorage.setItem('nexus:unlocked', 'yes');
+          setEntryPassword('');
+          setUnlocked(true);
+        }}>
+          <h1 className="text-2xl font-bold">Unlock Nexus</h1>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Enter the website password to continue.</p>
+          <input className="input-base" type="password" autoFocus required aria-label="Website password" placeholder="Website password" value={entryPassword} onChange={(e) => { setEntryPassword(e.target.value); setEntryError(false); }} />
+          {entryError && <p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>Incorrect password. Try again.</p>}
+          <button className="btn-primary w-full" type="submit">Unlock</button>
+        </form>
+      </div>
+    );
+  }
 
   if (mode === 'loading') {
     return (
