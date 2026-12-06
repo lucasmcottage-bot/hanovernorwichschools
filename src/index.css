@@ -442,7 +442,8 @@
 
 
 /* Calm workspace transitions and accessible branded loading states. */
-.nexus-view-enter { animation: nexus-view-in 180ms ease-out both; }
+.nexus-view-enter { animation: nexus-tab-in 420ms cubic-bezier(.16,1,.3,1) both; }
+@keyframes nexus-tab-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes nexus-view-in { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .nexus-loading { display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--text); }
 .nexus-loading > span { color:var(--text-secondary); font-size:.8rem; }
