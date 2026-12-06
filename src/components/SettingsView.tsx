@@ -7,6 +7,11 @@ interface Props {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
   onClearHistory: () => void;
+  oldTitleCount:number;
+  retitling:boolean;
+  titleProgress:string;
+  onUpdateTitles:()=>void;
+  onStopTitles:()=>void;
   aiStatus: 'checking' | 'ok' | 'no-key' | 'error';
   accountEmail: string | null;
   onSignedIn: (email: string) => void;
@@ -176,7 +181,7 @@ const complexities: { id: Complexity; label: string; hint: string }[] = [
   { id: 'detailed', label: 'Detailed', hint: 'In-depth explanations' },
 ];
 
-export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, onSignedIn, onSignOut, onAccountDeleted }: Props) {
+export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, onSignedIn, onSignOut, onAccountDeleted, oldTitleCount, retitling, titleProgress, onUpdateTitles,onStopTitles }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [formMode, setFormMode] = useState<'signin' | 'signup'>('signin');
@@ -463,6 +468,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
             Chat history
           </h2>
+          <div className="mb-4 rounded-xl border p-3" style={{borderColor:'var(--border)'}}><h3 className="text-sm font-semibold">AI chat titles</h3><p className="my-2 text-xs" style={{color:'var(--text-secondary)'}}>{oldTitleCount} older chats eligible for AI summaries. Each uses one AI request.</p><button className="btn-primary text-xs" disabled={retitling||oldTitleCount===0||aiStatus!=='ok'} onClick={onUpdateTitles}>{retitling?'Updating…':'Update old chat titles'}</button>{retitling&&<button className="btn-ghost text-xs" onClick={onStopTitles}>Stop</button>}{titleProgress&&<p className="mt-2 text-xs" role="status">{titleProgress}</p>}</div>
           <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
             Guest conversations are stored in this browser. Signed-in conversations can sync to your account. Clearing them cannot be undone.
           </p>
