@@ -26,6 +26,7 @@ export function loadSettings(): Settings {
     theme: (['light', 'dark', 'christmas', 'halloween', 'ocean', 'rose', 'midnight', 'forest', 'sunset'] as ThemeMode[]).includes(s.theme as ThemeMode)
       ? (s.theme as ThemeMode)
       : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    layout: s.layout === 'phone' || s.layout === 'laptop' ? s.layout : 'auto',
     folders: Array.isArray(s.folders) ? s.folders.filter(f => typeof f === 'string') : [],
     complexity: s.complexity === 'simple' || s.complexity === 'detailed' ? s.complexity : 'normal',
     fontFamily: s.fontFamily === 'inter' || s.fontFamily === 'mono' ? s.fontFamily : 'system',
