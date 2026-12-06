@@ -75,35 +75,18 @@ function isValidContents(value: unknown): value is Content[] {
   });
 }
 
-function getProjectApiKeys(): string[] {
-  const keys: string[] = [];
-  const legacyAnon = Deno.env.get("SUPABASE_ANON_KEY");
-  if (legacyAnon) keys.push(legacyAnon);
-
-  try {
-    const publishable = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
-    if (publishable && typeof publishable === "object") {
-      for (const value of Object.values(publishable)) {
-        if (typeof value === "string" && value.length > 0) keys.push(value);
-      }
-    }
-  } catch {
-    // Older projects may not expose the publishable-key dictionary.
-  }
-  return [...new Set(keys)];
-}
-
-// verify_jwt is disabled so this function can accept both legacy anon JWTs
-// and modern publishable keys. Validate the project key and any user JWT here.
+// Guest access is intentional. Supabase publishable keys and legacy anon keys are
+// public identifiers, not secrets; the IP-based rate limiter protects guest use.
+// Signed-in requests are separately validated against Supabase Auth.
 async function authorizeRequest(req: Request): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  const knownKeys = getProjectApiKeys();
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const looksLikeProjectKey = apiKey.startsWith("sb_publishable_") || apiKey.startsWith("eyJ");
 
-  if (!apiKey || !knownKeys.includes(apiKey) || !bearer) return false;
+  if (!looksLikeProjectKey || !bearer) return false;
 
-  // Guest requests use the project's public API key as their bearer token.
-  if (knownKeys.includes(bearer)) return true;
+  // Guest requests send the same public project key in both headers.
+  if (bearer === apiKey) return true;
 
   // Signed-in requests must carry a real, valid Supabase user session.
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
