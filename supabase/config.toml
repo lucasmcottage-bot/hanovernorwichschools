@@ -1,7 +1,9 @@
 project_id = "zdlytkujebilcoreftrl"
 
+# The Gemini function validates Supabase project keys and signed-in user JWTs itself.
+# This also permits guest traffic using modern publishable keys.
 [functions.gemini-chat]
-verify_jwt = true
+verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = true
