@@ -1,0 +1,38 @@
+name: One-time dependency refresh
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/refresh-dependencies.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Update packages within declared version ranges
+        run: npm update
+      - name: Apply compatible security fixes
+        run: npm audit fix || true
+      - name: Commit lockfile updates
+        run: |
+          if ! git diff --quiet -- package-lock.json package.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json package.json
+            git commit -m "Refresh dependencies and security patches"
+            git push
+          else
+            echo "No dependency updates were needed."
+          fi
