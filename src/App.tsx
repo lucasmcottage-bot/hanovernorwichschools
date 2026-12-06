@@ -99,6 +99,7 @@ export default function App() {
     root.classList.toggle('theme-halloween', settings.theme === 'halloween');
     root.classList.toggle('theme-ocean', settings.theme === 'ocean');
     root.classList.toggle('theme-rose', settings.theme === 'rose');
+    for (const theme of ['midnight', 'forest', 'sunset']) root.classList.toggle('theme-' + theme, settings.theme === theme);
     root.classList.toggle('no-animations', !settings.animations);
     root.dataset.font = settings.fontFamily;
     root.dataset.fontSize = settings.fontSize;
@@ -321,6 +322,11 @@ export default function App() {
           onSelect={setActiveId}
           onNewChat={newChat}
           onRename={renameConversation}
+          folders={settings.folders ?? []}
+          onCreateFolder={(name) => setSettings(s => ({...s, folders: Array.from(new Set([...(s.folders ?? []), name]))}))}
+          onRemoveFolder={(name) => { setSettings(s => ({...s, folders: (s.folders ?? []).filter(f => f !== name)})); setConversations(cs => cs.map(c => c.folder === name ? {...c, folder: undefined} : c)); }}
+          onMove={(id, folder) => setConversations(cs => cs.map(c => c.id === id ? {...c, folder} : c))}
+          onPin={(id) => setConversations(cs => cs.map(c => c.id === id ? {...c, pinned: !c.pinned} : c))}
           onDelete={deleteConversation}
           onNavigate={setView}
           onClose={() => setSidebarOpen(false)}
@@ -343,6 +349,11 @@ export default function App() {
               onSelect={setActiveId}
               onNewChat={newChat}
               onRename={renameConversation}
+          folders={settings.folders ?? []}
+          onCreateFolder={(name) => setSettings(s => ({...s, folders: Array.from(new Set([...(s.folders ?? []), name]))}))}
+          onRemoveFolder={(name) => { setSettings(s => ({...s, folders: (s.folders ?? []).filter(f => f !== name)})); setConversations(cs => cs.map(c => c.folder === name ? {...c, folder: undefined} : c)); }}
+          onMove={(id, folder) => setConversations(cs => cs.map(c => c.id === id ? {...c, folder} : c))}
+          onPin={(id) => setConversations(cs => cs.map(c => c.id === id ? {...c, pinned: !c.pinned} : c))}
               onDelete={deleteConversation}
               onNavigate={setView}
               onClose={() => setSidebarOpen(false)}
