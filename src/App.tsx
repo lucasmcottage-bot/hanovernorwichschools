@@ -80,7 +80,7 @@ export default function App() {
     const remote = await pullSync();
     if (remote) {
       if (remote.settings && typeof remote.settings.theme === 'string') {
-        setSettings(remote.settings);
+        setSettings({ ...loadSettings(), ...remote.settings });
       }
       if (Array.isArray(remote.conversations) && remote.conversations.length > 0) {
         setConversations(remote.conversations);
@@ -112,7 +112,8 @@ export default function App() {
     root.dataset.fontSize = settings.fontSize;
     root.style.setProperty('--user-font-weight', settings.boldText ? '600' : '400');
     root.style.setProperty('--user-text-color', settings.textColor === 'auto' ? 'var(--text)' : settings.textColor);
-    root.style.setProperty('--user-accent', settings.accentColor === 'auto' ? 'var(--accent)' : settings.accentColor);
+    if (settings.accentColor === 'auto') root.style.removeProperty('--accent');
+    else root.style.setProperty('--accent', settings.accentColor);
     root.style.colorScheme = settings.theme === 'light' ? 'light' : 'dark';
   }, [settings]);
 
