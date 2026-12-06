@@ -39,9 +39,20 @@ export async function signUpEmail(email: string, password: string): Promise<Auth
   });
   if (error) return { ok: false, message: friendlyAuthError(error.message) };
   if (!data.session) {
-    return { ok: false, message: 'Almost there — check your inbox for a confirmation link, then sign in.' };
+    return { ok: false, message: 'Confirmation requested. Check your inbox and spam folder. If no email arrives, the project owner may need to configure a custom email sender.' };
   }
   return { ok: true, email: data.user?.email ?? email };
+}
+
+export async function resendSignupConfirmation(email: string): Promise<AuthResult> {
+  if (!authClient) return { ok: false, message: 'Accounts are not set up yet.' };
+  const { error } = await authClient.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+  });
+  if (error) return { ok: false, message: friendlyAuthError(error.message) };
+  return { ok: true, email };
 }
 
 export async function signOutEmail(): Promise<void> {
@@ -91,6 +102,7 @@ function friendlyAuthError(msg: string): string {
     return 'Too many attempts. Wait a minute and try again.';
   }
   if (m.includes('valid email')) return 'That does not look like a valid email address.';
+  if (m.includes('email_address_not_authorized')) return 'Supabase default email can only send to approved team addresses. The site owner must set up custom SMTP to send confirmations to everyone.';
   if (m.includes('not confirmed')) return 'Check your inbox for a confirmation link, then sign in.';
   return msg;
 }
