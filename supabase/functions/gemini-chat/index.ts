@@ -97,7 +97,7 @@ function getProjectApiKeys(): string[] {
 // and modern publishable keys. Validate the project key and any user JWT here.
 async function authorizeRequest(req: Request): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const knownKeys = getProjectApiKeys();
 
   if (!apiKey || !knownKeys.includes(apiKey) || !bearer) return false;
@@ -109,10 +109,10 @@ async function authorizeRequest(req: Request): Promise<boolean> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   if (!supabaseUrl) return false;
   try {
-    const response = await fetch(\`\${supabaseUrl}/auth/v1/user\`, {
+    const response = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: {
         apikey: apiKey,
-        Authorization: \`Bearer \${bearer}\`,
+        Authorization: "Bearer " + bearer,
       },
     });
     return response.ok;
@@ -127,7 +127,7 @@ async function checkRateLimit(req: Request): Promise<boolean> {
   if (!supabaseUrl || !serviceRoleKey) throw new Error("Rate limiting is not configured.");
 
   let userId: string | null = null;
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (bearer) {
     try {
       const payload = bearer.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -141,7 +141,7 @@ async function checkRateLimit(req: Request): Promise<boolean> {
   const forwarded = req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const identity = userId ? \`user:\${userId}\` : forwarded ? \`ip:\${forwarded}\` : "anonymous:shared";
+  const identity = userId ? "user:" + userId : forwarded ? "ip:" + forwarded : "anonymous:shared";
 
   const hmacKey = await crypto.subtle.importKey(
     "raw",
@@ -155,15 +155,15 @@ async function checkRateLimit(req: Request): Promise<boolean> {
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
   const consume = async (window: "minute" | "day", limit: number, seconds: number) => {
-    const response = await fetch(\`\${supabaseUrl}/rest/v1/rpc/consume_gemini_rate_limit\`, {
+    const response = await fetch(supabaseUrl + "/rest/v1/rpc/consume_gemini_rate_limit", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         apikey: serviceRoleKey,
-        Authorization: \`Bearer \${serviceRoleKey}\`,
+        Authorization: "Bearer " + serviceRoleKey,
       },
       body: JSON.stringify({
-        p_bucket: \`gemini:v1:\${window}:\${clientHash}\`,
+        p_bucket: "gemini:v1:" + window + ":" + clientHash,
         p_limit: limit,
         p_window_seconds: seconds,
       }),
@@ -188,7 +188,7 @@ function buildInteractionInput(contents: Content[], memory?: string) {
     const role = message.role === "model" ? "Nexus" : "User";
     for (const part of message.parts) {
       if (typeof part.text === "string") {
-        input.push({ type: "text", text: \`\${role}:\\n\${part.text}\` });
+        input.push({ type: "text", text: role + ":\n" + part.text });
       } else if (part.inlineData) {
         const mime = part.inlineData.mimeType;
         if (mime.startsWith("image/")) {
@@ -204,16 +204,16 @@ function buildInteractionInput(contents: Content[], memory?: string) {
   if (memory?.trim()) {
     input.unshift({
       type: "text",
-      text: \`Relevant notes from earlier conversations (use only when relevant):\\n\${memory.trim().slice(-6000)}\`,
+      text: "Relevant notes from earlier conversations (use only when relevant):\n" + memory.trim().slice(-6000),
     });
   }
   return input;
 }
 
 function sseText(text: string): Uint8Array {
-  return new TextEncoder().encode(\`data: \${JSON.stringify({
+  return new TextEncoder().encode("data: " + JSON.stringify({
     candidates: [{ content: { parts: [{ text }] } }],
-  })}\\n\\n\`);
+  }) + "\n\n");
 }
 
 Deno.serve(async (req: Request) => {
@@ -324,7 +324,7 @@ Deno.serve(async (req: Request) => {
               controller.enqueue(sseText(event.delta.text));
             }
           }
-          controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+          controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
           controller.close();
         } catch (error) {
           const status = typeof (error as { status?: unknown })?.status === "number"
@@ -334,9 +334,9 @@ Deno.serve(async (req: Request) => {
             ? "Gemini usage limit reached. Please try again later."
             : status === 403
             ? "Gemini rejected this API key or project. Check the key's API access and project settings."
-            : \`Gemini request failed: \${message.slice(0, 500)}\`;
+            : "Gemini request failed: " + message.slice(0, 500);
           controller.enqueue(sseText(safeMessage));
-          controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+          controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
           controller.close();
         }
       },
@@ -357,7 +357,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({
       error: status === 429 ? "Gemini usage limit reached. Please try again later." :
         status === 403 ? "Gemini rejected this API key or project. Check the key's API access and project settings." :
-        \`Gemini request failed: \${message.slice(0, 500)}\`,
+        "Gemini request failed: " + message.slice(0, 500),
       code: status === 429 ? "QUOTA" : status === 403 ? "FORBIDDEN" : "UPSTREAM_ERROR",
     }), {
       status: status === 429 ? 429 : 502,
