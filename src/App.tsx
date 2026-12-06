@@ -37,6 +37,15 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>(()=>new URLSearchParams(location.hash.slice(1)).has('graph')?'graphing':'chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [smallScreen,setSmallScreen]=useState(()=>window.innerWidth<1024);
+  const phoneLayout=settings.layout==='phone'||smallScreen;
+  useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
+  useEffect(()=>{
+    const viewport=window.visualViewport;
+    const update=()=>{document.documentElement.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');};
+    update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update);
+    return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);};
+  },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
   const [search,setSearch]=useState('');
@@ -386,12 +395,12 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className="nexus-scenery flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"}`} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
       {/* Desktop sidebar */}
-      <aside className={collapsed?"hidden":"hidden w-72 shrink-0 border-r lg:block"} style={{ borderColor: 'var(--border)' }}>
+      <aside className={collapsed||phoneLayout?"hidden":"w-72 shrink-0 border-r"} style={{ borderColor: 'var(--border)' }}>
         <Sidebar
           conversations={conversations}
           activeId={active?.id ?? null}
@@ -412,13 +421,13 @@ export default function App() {
       </aside>
 
       {/* Mobile sidebar drawer */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+      {sidebarOpen && phoneLayout && (
+        <div className="nexus-mobile-drawer fixed inset-0 z-40">
           <div
             className="absolute inset-0 bg-black/40 transition-opacity"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 border-r shadow-xl" style={{ borderColor: 'var(--border)' }}>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r shadow-xl" style={{ borderColor: 'var(--border)' }}>
             <Sidebar
               conversations={conversations}
               activeId={active?.id ?? null}
@@ -443,13 +452,13 @@ export default function App() {
       {/* Main */}
       <main className="scenery-main relative isolate flex min-w-0 flex-1 flex-col">
         <Scenery theme={settings.theme} />
-        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost hidden lg:inline-flex" onClick={()=>setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
+        <div className="nexus-workspace-bar flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost nexus-desktop-only" onClick={()=>setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="nexus-desktop-only opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost nexus-desktop-only" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
         {temporary&&view==='chat'&&<div className="px-4 py-2 text-xs opacity-80">Temporary chat · Not saved in Nexus history. Requests still use the AI service. <button className="underline" onClick={()=>setTemporary(null)}>Exit</button></div>}
         {notesOpen&&<aside className="absolute right-3 top-14 z-30 w-80 max-w-[90%] rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}}><div className="mb-2 flex justify-between"><strong>Quick notes</strong><button onClick={()=>setNotesOpen(false)}>Close</button></div><textarea className="input-base min-h-48" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notes saved on this device"/></aside>}
         {commandOpen&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-5 pt-[12vh]" onClick={()=>setCommandOpen(false)}><section role="dialog" aria-label="Search and commands" className="w-full max-w-xl rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}} onClick={e=>e.stopPropagation()}><input autoFocus className="input-base" placeholder="Search chats or tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-3 max-h-[55vh] overflow-auto">{([['chat','Chat'],['calculator','Calculator'],['graphing','Graphing calculator'],['settings','Settings']] as [View,string][]).filter(([,label])=>label.toLowerCase().includes(search.toLowerCase())).map(([v,label])=><button key={v} className="btn-ghost w-full justify-start" onClick={()=>navigate(v)}>{label}</button>)}<button className="btn-ghost w-full justify-start" onClick={()=>{newChat();setCommandOpen(false);}}>New chat</button><p className="px-3 py-2 text-xs opacity-60">{search?'Matching conversations':'Recent conversations'}</p>{conversations.filter(c=>(c.title+' '+c.messages.map(m=>m.content).join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,30).map(c=><button key={c.id} className="btn-ghost w-full justify-start truncate" onClick={()=>openChat(c.id)}>{c.title}</button>)}</div></section></div>}
         {/* Mobile top bar */}
         <header
-          className="flex items-center gap-3 border-b px-4 py-2.5 lg:hidden"
+          className="nexus-phone-header flex items-center gap-3 border-b px-4 py-2.5"
           style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
         >
           <button className="btn-ghost p-1.5" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
@@ -460,6 +469,7 @@ export default function App() {
             {settings.theme === 'christmas' && <Snowflake size={13} style={{ color: 'var(--xmas-red)' }} />}
             {settings.theme === 'halloween' && <Ghost size={13} style={{ color: 'var(--accent)' }} />}
           </span>
+          <nav className="ml-auto flex items-center gap-1" aria-label="Quick navigation">{([['chat','Chat'],['calculator','Calc'],['graphing','Graph'],['settings','Settings']] as [View,string][]).map(([v,label])=><button key={v} aria-current={view===v?'page':undefined} className={'nexus-phone-tab '+(view===v?'selected':'')} onClick={()=>navigate(v)}>{label}</button>)}</nav>
         </header>
 
         <div key={view} className="nexus-view-enter min-h-0 flex-1">
