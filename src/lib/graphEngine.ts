@@ -1,9 +1,14 @@
 import {makeEvaluator} from './math';
 import type {AngleMode} from '../types';
 function splitTopLevel(s:string){let depth=0,last=0;const result:string[]=[];for(let i=0;i<s.length;i++){if('([{'.includes(s[i]))depth++;else if(')]}'.includes(s[i]))depth--;else if(s[i]===','&&depth===0){result.push(s.slice(last,i));last=i+1;}}result.push(s.slice(last));return result;}
+// Normalize pasted and mobile keyboard notation before parsing.
+export function normalizeGraphExpression(source:string):string {
+ return source.replace(/²/g,'^2').replace(/³/g,'^3').normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'').replace(/[−–—]/g,'-').replace(/[×·⋅]/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=').trim();
+}
 type Scope=Record<string,number>;
 type Fn=(v:Scope)=>number;
 export function compileMath(source:string,angle:AngleMode,definitions:string[]=[]):Fn {
+ source=normalizeGraphExpression(source);
  const ev=makeEvaluator(angle);
  const mean=(...a:number[])=>a.reduce((s,x)=>s+x,0)/a.length;
  Object.assign(ev.funcs,{sin:(x:number)=>Math.sin(ev.toRad(x)),cos:(x:number)=>Math.cos(ev.toRad(x)),sec:(x:number)=>1/Math.cos(ev.toRad(x)),csc:(x:number)=>1/Math.sin(ev.toRad(x)),cot:(x:number)=>1/Math.tan(ev.toRad(x)),min:Math.min,max:Math.max,mean,median:(...a:number[])=>{a.sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;},total:(...a:number[])=>a.reduce((s,x)=>s+x,0),stdev:(...a:number[])=>Math.sqrt(a.reduce((s,x)=>s+(x-mean(...a))**2,0)/(a.length-1)),mod:(a:number,b:number)=>((a%b)+b)%b,nCr:(n:number,r:number)=>ev.factorial(n)/ev.factorial(r)/ev.factorial(n-r),nPr:(n:number,r:number)=>ev.factorial(n)/ev.factorial(n-r),hypot:Math.hypot,atan2:(y:number,x:number)=>ev.fromRad(Math.atan2(y,x))});
@@ -28,7 +33,7 @@ export function compileMath(source:string,angle:AngleMode,definitions:string[]=[
 }
 export function compileList(source:string,vars:Scope,angle:AngleMode,defs:string[]=[],depth=0):number[]|null{
  if(depth>6)return null;
- const t=source.trim();
+ const t=normalizeGraphExpression(source);
  const named=defs.find(d=>d.trim().startsWith(t+'=')||d.trim().startsWith(t+' ='));
  if(/^[a-z]$/.test(t)&&named)return compileList(named.slice(named.indexOf('=')+1),vars,angle,defs,depth+1);
  const fn=t.match(/^(sort|reverse|unique)\((.*)\)$/);if(fn){const a=compileList(fn[2],vars,angle,defs,depth+1);if(!a)return null;return fn[1]==='sort'?[...a].sort((x,y)=>x-y):fn[1]==='reverse'?[...a].reverse():[...new Set(a)];}
@@ -42,12 +47,12 @@ export function compileList(source:string,vars:Scope,angle:AngleMode,defs:string
 type Plot={kind:'points';points:[number,number][]}|{kind:'param';at:(t:number)=>[number,number];min:number;max:number}|{kind:'explicit';at:(x:number)=>number;op:string}|{kind:'implicit';at:(x:number,y:number)=>number;op:string};
 function split(s:string){let depth=0;for(let i=0;i<s.length;i++){if('([{'.includes(s[i]))depth++;if(')]}'.includes(s[i]))depth--;if(s[i]===','&&depth===0)return [s.slice(0,i),s.slice(i+1)];}return null;}
 export function compileGraph(source:string,vars:Scope,angle:AngleMode,defs:string[]):Plot|null{
- try{let s=source.trim().replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/θ/g,'t');if(/^\s*[a-z]\([a-z]\)\s*=/.test(s))s='y='+s.split('=').slice(1).join('=');
+ try{let s=normalizeGraphExpression(source).replace(/θ/g,'t');if(/^\s*[a-z]\([a-z]\)\s*=/.test(s))s='y='+s.split('=').slice(1).join('=');
  const list=s.match(/^\[\s*(\(.*\))\s*\]$/);if(list){const points:[number,number][]=[];for(const m of list[1].matchAll(/\(([^(),]+),([^(),]+)\)/g)){points.push([compileMath(m[1],angle,defs)(vars),compileMath(m[2],angle,defs)(vars)]);}if(points.length)return {kind:'points',points};}
  const restrictions=[...s.matchAll(/\{([^{}:]+)\}/g)].map(m=>m[1]);s=s.replace(/\{[^{}:]+\}/g,'');const compile=(x:string)=>compileMath(x,angle,defs);const checks=restrictions.flatMap(r=>{const parts=r.split(/(<=|>=|<|>)/);const out:((v:Scope)=>boolean)[]=[];for(let i=1;i<parts.length;i+=2){const a=compile(parts[i-1]),b=compile(parts[i+1]),op=parts[i];out.push(v=>op==='<'?a(v)<b(v):op==='>'?a(v)>b(v):op==='<='?a(v)<=b(v):a(v)>=b(v));}return out;});const ok=(v:Scope)=>checks.every(f=>f(v));
  if(s.startsWith('(')&&s.endsWith(')')){const pair=split(s.slice(1,-1));if(pair){const lx=compileList(pair[0],vars,angle,defs),ly=compileList(pair[1],vars,angle,defs);if(lx||ly){const a=lx||[compile(pair[0])(vars)],b=ly||[compile(pair[1])(vars)];return {kind:'points',points:Array.from({length:lx&&ly?Math.min(a.length,b.length):Math.max(a.length,b.length)},(_,i)=>[a[lx?i:0],b[ly?i:0]])};}const a=compile(pair[0]),b=compile(pair[1]);if(/\bt\b/.test(s))return {kind:'param',min:0,max:2*Math.PI,at:t=>{const v={...vars,t};return ok(v)?[a(v),b(v)]:[NaN,NaN];}};return {kind:'points',points:[[a(vars),b(vars)]]};}}
  if(/^r\s*=/.test(s)){const f=compile(s.split('=')[1]);return {kind:'param',min:0,max:2*Math.PI,at:t=>{const v={...vars,t},r=f(v);return ok(v)?[r*Math.cos(t),r*Math.sin(t)]:[NaN,NaN];}};}
- const m=s.startsWith('y=')?['', 'y','=',s.slice(2)]:s.match(/^(.*?)\s*(<=|>=|=|<|>)\s*(.+)$/);
+ const m=s.match(/^(.*?)\s*(<=|>=|=|<|>)\s*(.+)$/);
  if(!m||m[1].trim()==='y'&&!/\by\b/.test(m[3])){const f=compile(m?m[3]:s);if(!m&&!/[x]/.test(s))return null;return {kind:'explicit',op:m?m[2]:'=',at:x=>{const v={...vars,x};const y=f(v);return ok({...v,y})?y:NaN;}};}
  const a=compile(m[1]),b=compile(m[3]);return {kind:'implicit',op:m[2],at:(x,y)=>{const v={...vars,x,y};return ok(v)?a(v)-b(v):NaN;}};
  }catch{return null;}
