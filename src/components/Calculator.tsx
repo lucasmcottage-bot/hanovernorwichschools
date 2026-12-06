@@ -89,7 +89,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   });
   const [error, setError] = useState('');
   const [showHistory, setShowHistory] = useState(false);
-  const [showSci, setShowSci] = useState(true);
+  const [showSci, setShowSci] = useState(false);
   const [advanced,setAdvanced]=useState(false);
   const [answer,setAnswer]=useState<number|null>(null);
   const [lastExpression,setLastExpression]=useState('');
@@ -172,7 +172,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
 
   return (
     <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-4 overflow-y-auto p-4 md:p-6">
-      <div><h2 className="text-xl font-semibold">Scientific calculator</h2><p className="text-xs opacity-60">Nexus • Precision tools</p></div>
+      <div><h2 className="text-xl font-semibold">Calculator</h2><p className="text-xs opacity-60">Nexus • Precision tools</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl border p-0.5" style={{ background: 'var(--surface)' }}>
           {(['deg', 'rad'] as AngleMode[]).map((m) => (
@@ -188,8 +188,8 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
             </button>
           ))}
         </div>
-        <button className="btn-ghost text-xs" onClick={()=>setAdvanced(v=>!v)}>Advanced {advanced?'▲':'▼'}</button>
-        <button className="btn-ghost text-xs" onClick={() => setShowSci((s) => !s)}>
+        <button className="btn-ghost text-xs" onClick={()=>{if(advanced)setAdvanced(false);else{setShowSci(true);setAdvanced(true);}}}>Advanced {advanced?'▲':'▼'}</button>
+        <button className="btn-ghost text-xs" onClick={() => {setShowSci(!showSci);setAdvanced(false);}}>
           <Sigma size={15} /> Scientific {showSci ? '▲' : '▼'}
         </button>
         <div className="ml-auto flex items-center gap-2">
@@ -252,7 +252,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
           )}
 
           {/* Memory row */}
-          <div className="grid grid-cols-5 gap-1.5">
+          {showSci && <div className="grid grid-cols-5 gap-1.5">
             {memKeys.map((k) => (
               <button
                 key={k.label}
@@ -263,7 +263,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
                 {k.label}
               </button>
             ))}
-          </div>
+          </div>}
 
           {/* Basic keypad */}
           <div className="grid grid-cols-4 gap-2">
