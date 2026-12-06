@@ -16,7 +16,7 @@ jobs:
       - name: Check Gemini backend health
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          SUPABASE_PUBLIC_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLIC_KEY: sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM
         run: |
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL GitHub Actions secret"; exit 1; }
@@ -31,7 +31,7 @@ jobs:
       - name: Make one real Interactions API call
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          SUPABASE_PUBLIC_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLIC_KEY: sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM
         run: |
           set -euo pipefail
           status=$(curl --silent --show-error --no-buffer --output "$RUNNER_TEMP/response.sse" --write-out "%{http_code}" \
