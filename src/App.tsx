@@ -67,8 +67,7 @@ export default function App() {
           return;
         }
       }
-      if (entry === 'guest') setMode('app');
-      else setMode('choose');
+      setMode('choose');
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,7 +203,8 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     await signOutEmail();
     setAccountEmail(null);
-    try { localStorage.setItem('wc:entry', 'guest'); } catch { /* ignore */ }
+    try { localStorage.removeItem('wc:entry'); } catch { /* ignore */ }
+    setMode('choose');
   }, []);
 
   // Persist conversations
@@ -265,11 +265,6 @@ export default function App() {
           try { localStorage.setItem('wc:entry', 'account'); } catch { /* ignore */ }
           setMode('app');
           downloadFromCloud();
-        }}
-        onGuest={() => {
-          setEntry('guest');
-          try { localStorage.setItem('wc:entry', 'guest'); } catch { /* ignore */ }
-          setMode('app');
         }}
       />
     );
@@ -359,7 +354,8 @@ export default function App() {
               onSignOut={handleSignOut}
               onAccountDeleted={() => {
                 setAccountEmail(null);
-                try { localStorage.setItem('wc:entry', 'guest'); } catch { /* ignore */ }
+                try { localStorage.removeItem('wc:entry'); } catch { /* ignore */ }
+                setMode('choose');
               }}
             />
           ) : active ? (
