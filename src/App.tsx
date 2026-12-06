@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import AccountChooser from './components/AccountChooser';
 import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
+import GraphingCalculator from './components/GraphingCalculator';
 import SettingsView from './components/SettingsView';
 import type { Conversation, Message, Settings } from './types';
 import { loadConversations, loadSettings } from './lib/storage';
@@ -12,7 +13,7 @@ import { isConfigured } from './lib/gemini';
 import { getSessionEmail, authAvailable, signOutEmail } from './lib/auth';
 import { pushSync, pullSync, markPushed } from './lib/sync';
 
-type View = 'chat' | 'calculator' | 'settings';
+type View = 'chat' | 'calculator' | 'graphing' | 'settings';
 
 function makeChatTitle(message: string): string {
   const words = message.replace(/[#*_\n\r]/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -382,6 +383,8 @@ export default function App() {
         <div className="min-h-0 flex-1">
           {view === 'calculator' ? (
             <Calculator />
+          ) : view === 'graphing' ? (
+            <GraphingCalculator />
           ) : view === 'settings' ? (
             <SettingsView
               settings={settings}
