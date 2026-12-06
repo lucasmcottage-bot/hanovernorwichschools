@@ -1,8 +1,74 @@
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
 };
+
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+const MAX_MESSAGES = 40;
+const MAX_PARTS_PER_MESSAGE = 8;
+const MAX_INLINE_DATA_CHARS = 9_000_000;
+const ALLOWED_MEDIA_TYPES = new Set([
+  'image/png', 'image/jpeg', 'image/webp', 'image/gif',
+  'video/mp4', 'video/quicktime', 'video/webm',
+]);
+
+async function readLimitedBody(req: Request): Promise<string> {
+  const declaredLength = Number(req.headers.get('content-length') || 0);
+  if (declaredLength > MAX_BODY_BYTES) throw new Error('BODY_TOO_LARGE');
+  if (!req.body) throw new Error('EMPTY_BODY');
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error('BODY_TOO_LARGE');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function isValidContents(value: unknown): value is Content[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_MESSAGES) return false;
+  return value.every((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const content = item as Content;
+    if ((content.role !== 'user' && content.role !== 'model') ||
+        !Array.isArray(content.parts) ||
+        content.parts.length === 0 ||
+        content.parts.length > MAX_PARTS_PER_MESSAGE) return false;
+
+    return content.parts.every((part) => {
+      if (!part || typeof part !== 'object') return false;
+      if (typeof part.text === 'string') return part.text.length <= 100_000;
+      const media = part.inlineData;
+      return !!media &&
+        typeof media.mimeType === 'string' &&
+        ALLOWED_MEDIA_TYPES.has(media.mimeType) &&
+        typeof media.data === 'string' &&
+        media.data.length > 0 &&
+        media.data.length <= MAX_INLINE_DATA_CHARS &&
+        /^[A-Za-z0-9+/]+=*$/.test(media.data);
+    });
+  });
+}
 
 interface Part {
   text?: string;
@@ -32,17 +98,45 @@ function buildMemoryBlock(history: string | undefined): string {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
+      status: 405,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+  if (!req.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+    return new Response(JSON.stringify({ error: 'Content-Type must be application/json.' }), {
+      status: 415,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 
   try {
-    const body = await req.json();
-    const contents: Content[] = body?.contents;
-    const complexity: string = body?.complexity ?? 'normal';
-    const memory: string | undefined = body?.memory;
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(await readLimitedBody(req));
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message === 'BODY_TOO_LARGE';
+      return new Response(JSON.stringify({ error: tooLarge ? 'Request body is too large.' : 'Invalid JSON request body.' }), {
+        status: tooLarge ? 413 : 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const contents: Content[] = body?.contents as Content[];
+    const complexity = typeof body?.complexity === 'string' ? body.complexity : 'normal';
+    const memory = typeof body?.memory === 'string' ? body.memory : undefined;
 
-    if (!Array.isArray(contents) || contents.length === 0) {
+    if (!isValidContents(contents)) {
       return new Response(JSON.stringify({ error: 'Missing conversation contents.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!['simple', 'normal', 'detailed'].includes(complexity) || (memory && memory.length > 6000)) {
+      return new Response(JSON.stringify({ error: 'Invalid request options.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
