@@ -26,6 +26,7 @@ Ask me anything, or open the **Calculator** tab for offline math: trigonometry, 
 export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear }: Props) {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
+  const [progress, setProgress] = useState('Preparing request…');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [fileBusy, setFileBusy] = useState(false);
   const [fileError, setFileError] = useState('');
@@ -138,16 +139,19 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     };
 
     appendMessages([assistantMsg]);
+    setProgress(atts.length ? 'Preparing attachments…' : 'Preparing request…');
     setStreaming(true);
     abortRef.current = new AbortController();
 
     let acc = '';
     try {
       const memory = await buildMemorySummary(allConversations, conversation.id);
+      setProgress('Waiting for Nexus…');
       await streamChat(
         base,
         complexity,
         (delta) => {
+          setProgress('Writing answer…');
           acc += delta;
           patchMessage(assistantId, { content: acc });
         },
@@ -298,9 +302,9 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 } : undefined}
               />
             ))}
-            {streaming && messages[messages.length - 1]?.content === '' && (
+            {streaming && (
               <div className="flex items-center gap-2 px-12 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <NexusLogo size={18} className="animate-pulse" /> Nexus is thinking…
+                <span className="inline-block h-3 w-3 rounded-full animate-pulse" style={{ background: 'var(--text)' }} /> {progress}
               </div>
             )}
             <div />
@@ -406,7 +410,7 @@ function classify(file: File): Attachment['kind'] {
   if (n.endsWith('.pdf') || file.type === 'application/pdf') return 'pdf';
   if (n.endsWith('.docx')) return 'docx';
   if (n.endsWith('.csv')) return 'csv';
-  if (n.endsWith('.txt') || n.endsWith('.md') || file.type.startsWith('text/')) return 'text';
+  if (n.endsWith('.txt') || n.endsWith('.md') || n.endsWith('.json') || n.endsWith('.xml') || file.type.startsWith('text/')) return 'text';
   return 'other';
 }
 
