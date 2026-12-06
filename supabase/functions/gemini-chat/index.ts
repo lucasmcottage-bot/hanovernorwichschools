@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "npm:@google/genai@3.6.1";
+import { GoogleGenAI } from "npm:@google/genai@3.7.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -75,28 +75,73 @@ function isValidContents(value: unknown): value is Content[] {
   });
 }
 
+function getProjectApiKeys(): string[] {
+  const keys: string[] = [];
+  const legacyAnon = Deno.env.get("SUPABASE_ANON_KEY");
+  if (legacyAnon) keys.push(legacyAnon);
+
+  try {
+    const publishable = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+    if (publishable && typeof publishable === "object") {
+      for (const value of Object.values(publishable)) {
+        if (typeof value === "string" && value.length > 0) keys.push(value);
+      }
+    }
+  } catch {
+    // Older projects may not expose the publishable-key dictionary.
+  }
+  return [...new Set(keys)];
+}
+
+// verify_jwt is disabled so this function can accept both legacy anon JWTs
+// and modern publishable keys. Validate the project key and any user JWT here.
+async function authorizeRequest(req: Request): Promise<boolean> {
+  const apiKey = req.headers.get("apikey") ?? "";
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const knownKeys = getProjectApiKeys();
+
+  if (!apiKey || !knownKeys.includes(apiKey) || !bearer) return false;
+
+  // Guest requests use the project's public API key as their bearer token.
+  if (knownKeys.includes(bearer)) return true;
+
+  // Signed-in requests must carry a real, valid Supabase user session.
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!supabaseUrl) return false;
+  try {
+    const response = await fetch(\`\${supabaseUrl}/auth/v1/user\`, {
+      headers: {
+        apikey: apiKey,
+        Authorization: \`Bearer \${bearer}\`,
+      },
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function checkRateLimit(req: Request): Promise<boolean> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) throw new Error("Rate limiting is not configured.");
 
   let userId: string | null = null;
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (bearer) {
     try {
       const payload = bearer.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
       const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")));
       if (typeof claims.sub === "string" && claims.sub !== "anon") userId = claims.sub;
     } catch {
-      // Gateway validates the token; malformed claims fall back to IP grouping.
+      // Publishable keys and anonymous tokens are grouped by client IP below.
     }
   }
 
   const forwarded = req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const identity = userId ? `user:${userId}` : forwarded ? `ip:${forwarded}` : null;
-  if (!identity) throw new Error("Client identity is unavailable.");
+  const identity = userId ? \`user:\${userId}\` : forwarded ? \`ip:\${forwarded}\` : "anonymous:shared";
 
   const hmacKey = await crypto.subtle.importKey(
     "raw",
@@ -110,15 +155,15 @@ async function checkRateLimit(req: Request): Promise<boolean> {
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
   const consume = async (window: "minute" | "day", limit: number, seconds: number) => {
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_gemini_rate_limit`, {
+    const response = await fetch(\`\${supabaseUrl}/rest/v1/rpc/consume_gemini_rate_limit\`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
+        Authorization: \`Bearer \${serviceRoleKey}\`,
       },
       body: JSON.stringify({
-        p_bucket: `gemini:v1:${window}:${clientHash}`,
+        p_bucket: \`gemini:v1:\${window}:\${clientHash}\`,
         p_limit: limit,
         p_window_seconds: seconds,
       }),
@@ -143,15 +188,15 @@ function buildInteractionInput(contents: Content[], memory?: string) {
     const role = message.role === "model" ? "Nexus" : "User";
     for (const part of message.parts) {
       if (typeof part.text === "string") {
-        input.push({ type: "text", text: `${role}:\n${part.text}` });
+        input.push({ type: "text", text: \`\${role}:\\n\${part.text}\` });
       } else if (part.inlineData) {
         const mime = part.inlineData.mimeType;
         if (mime.startsWith("image/")) {
           input.push({ type: "image", data: part.inlineData.data, mime_type: mime });
+        } else if (mime.startsWith("video/")) {
+          input.push({ type: "video", data: part.inlineData.data, mime_type: mime });
         } else if (mime === "application/pdf") {
           input.push({ type: "document", data: part.inlineData.data, mime_type: mime });
-        } else {
-          input.push({ type: "text", text: `[A video attachment (${mime}) was included, but video input is not enabled in this version.]` });
         }
       }
     }
@@ -159,16 +204,16 @@ function buildInteractionInput(contents: Content[], memory?: string) {
   if (memory?.trim()) {
     input.unshift({
       type: "text",
-      text: `Relevant notes from earlier conversations (use only when relevant):\n${memory.trim().slice(-6000)}`,
+      text: \`Relevant notes from earlier conversations (use only when relevant):\\n\${memory.trim().slice(-6000)}\`,
     });
   }
   return input;
 }
 
 function sseText(text: string): Uint8Array {
-  return new TextEncoder().encode(`data: ${JSON.stringify({
+  return new TextEncoder().encode(\`data: \${JSON.stringify({
     candidates: [{ content: { parts: [{ text }] } }],
-  })}\n\n`);
+  })}\\n\\n\`);
 }
 
 Deno.serve(async (req: Request) => {
@@ -178,6 +223,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       configured: Boolean(Deno.env.get("GEMINI_API_KEY")),
       api: "interactions",
+      model: Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen",
     }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -195,6 +241,12 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (!await authorizeRequest(req)) {
+      return new Response(JSON.stringify({ error: "Unauthorized. Refresh the page and try again.", code: "UNAUTHORIZED" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     let body: Record<string, unknown>;
     try {
       body = JSON.parse(await readLimitedBody(req));
@@ -252,8 +304,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Keep the existing Flash-Lite model to avoid silently moving the app to a higher-cost model.
-    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen";
     const ai = new GoogleGenAI({ apiKey });
     const responseStream = await ai.interactions.create({
       model,
@@ -273,7 +324,7 @@ Deno.serve(async (req: Request) => {
               controller.enqueue(sseText(event.delta.text));
             }
           }
-          controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+          controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
           controller.close();
         } catch (error) {
           const status = typeof (error as { status?: unknown })?.status === "number"
@@ -283,9 +334,9 @@ Deno.serve(async (req: Request) => {
             ? "Gemini usage limit reached. Please try again later."
             : status === 403
             ? "Gemini rejected this API key or project. Check the key's API access and project settings."
-            : `Gemini request failed: ${message.slice(0, 500)}`;
+            : \`Gemini request failed: \${message.slice(0, 500)}\`;
           controller.enqueue(sseText(safeMessage));
-          controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+          controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
           controller.close();
         }
       },
@@ -306,7 +357,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({
       error: status === 429 ? "Gemini usage limit reached. Please try again later." :
         status === 403 ? "Gemini rejected this API key or project. Check the key's API access and project settings." :
-        `Gemini request failed: ${message.slice(0, 500)}`,
+        \`Gemini request failed: \${message.slice(0, 500)}\`,
       code: status === 429 ? "QUOTA" : status === 403 ? "FORBIDDEN" : "UPSTREAM_ERROR",
     }), {
       status: status === 429 ? 429 : 502,
