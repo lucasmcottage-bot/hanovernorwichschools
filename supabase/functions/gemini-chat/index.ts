@@ -75,9 +75,8 @@ function isValidContents(value: unknown): value is Content[] {
   });
 }
 
-// Guest access is intentional. Supabase publishable keys and legacy anon keys are
-// public identifiers, not secrets; the IP-based rate limiter protects guest use.
-// Signed-in requests are separately validated against Supabase Auth.
+// Only signed-in Supabase users may use the AI endpoint. Public project keys alone
+// are not authentication; the signed-in bearer token is validated with Supabase Auth.
 async function authorizeRequest(req: Request): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
   const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
@@ -85,8 +84,8 @@ async function authorizeRequest(req: Request): Promise<boolean> {
 
   if (!looksLikeProjectKey || !bearer) return false;
 
-  // Guest requests send the same public project key in both headers.
-  if (bearer === apiKey) return true;
+  // A public project key by itself must never grant chat access.
+  if (bearer === apiKey) return false;
 
   // Signed-in requests must carry a real, valid Supabase user session.
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
