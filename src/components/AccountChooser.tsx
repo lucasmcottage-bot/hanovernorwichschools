@@ -5,12 +5,11 @@ import { signInEmail, signUpEmail, type AuthResult } from '../lib/auth';
 
 interface Props {
   onSignedIn: (email: string) => void;
-  onGuest: () => void;
 }
 
 type Mode = 'choose' | 'signin' | 'signup';
 
-export default function AccountChooser({ onSignedIn, onGuest }: Props) {
+export default function AccountChooser({ onSignedIn }: Props) {
   const [mode, setMode] = useState<Mode>('choose');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,7 +56,7 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
           <>
             <h1 className="text-xl font-bold tracking-tight">You're in</h1>
             <p className="mt-1.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Save your chats across devices with an email account, or continue without one.
+              Sign in or create an account with an email and password to continue.
             </p>
             <div className="mt-6 space-y-3">
               <button className="btn-primary w-full !py-3" onClick={() => goMode('signup')}>
@@ -74,12 +73,9 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
                   <UserRound size={16} /> I already have an account
                 </span>
               </button>
-              <button className="btn-ghost w-full !py-2.5" onClick={onGuest}>
-                Continue without an account
-              </button>
             </div>
             <p className="mt-5 flex items-center justify-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <ShieldCheck size={13} /> You can add or remove accounts later in Settings.
+              <ShieldCheck size={13} /> Your account keeps your chats synced across devices.
             </p>
           </>
         )}
