@@ -262,7 +262,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       {dragging&&<div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed bg-[var(--surface)]/90 text-lg">Drop files to attach</div>}
       {notice&&<div role="status" className="absolute right-4 top-12 z-30 rounded-xl border bg-[var(--surface)] px-4 py-2 text-xs shadow-xl">{notice}</div>}
       {/* Chat toolbar */}
-      <div className="flex items-center gap-2 border-b px-4 py-2.5 md:px-6" style={{ borderColor: 'var(--border)' }}>
+      <div className="nexus-chat-toolbar flex items-center gap-2 border-b px-4 py-2.5 md:px-6" style={{ borderColor: 'var(--border)' }}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{conversation.title}</h2>
         <button className="btn-ghost text-xs" onClick={()=>setStudy(v=>!v)}>{study?"Study: on":"Study"}</button><button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
         {messages.length > 0 && (
@@ -362,7 +362,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       )}
 
       {/* Composer */}
-      <div className="border-t px-4 pb-4 pt-3 md:px-6" style={{ borderColor: 'var(--border)' }}>
+      <div className="nexus-composer border-t px-4 pb-4 pt-3 md:px-6" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-3xl">
           {fileError && (
             <p className="mb-2 text-xs font-medium" style={{ color: 'var(--danger)' }}>{fileError}</p>
@@ -413,7 +413,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
               }}
               rows={1}
               placeholder="Ask anything… (Shift+Enter for a new line)"
-              className="max-h-44 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
+              className="min-w-0 max-h-44 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
               style={{ color: 'var(--text)' }}
             />
             {streaming ? (
