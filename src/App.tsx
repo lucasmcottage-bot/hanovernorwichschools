@@ -41,7 +41,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [view, setView] = useState<View>('chat');
+  const [view, setView] = useState<View>(()=>new URLSearchParams(location.hash.slice(1)).has('graph')?'graphing':'chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
