@@ -287,18 +287,20 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 message={m}
                 streaming={streaming && i === messages.length - 1 && m.role === 'assistant'}
                 onRegenerate={m.role === 'assistant' && i > 0 ? () => regenerate(i) : undefined}
-                onFeedback={m.role === 'assistant' ? (rating) => {
+                onReview={m.role === 'assistant' && !m.error && !streaming ? () => send('Please review this earlier answer for factual errors and omissions. Explain any corrections and provide an improved answer. If you cannot verify a claim, say so.\n\nOriginal answer:\n' + m.content.slice(0, 12000), []) : undefined}
+                onFeedback={m.role === 'assistant' ? async (rating) => {
                   let question = '';
                   for (let j = i - 1; j >= 0; j--) {
                     if (messages[j].role === 'user') { question = messages[j].content; break; }
                   }
-                  void submitNexusFeedback({
+                  const saved = await submitNexusFeedback({
                     conversationId: conversation.id,
                     messageId: m.id,
                     rating,
                     question,
                     answer: m.content,
                   });
+                  if (!saved) setFileError('Feedback could not be saved.');
                 } : undefined}
               />
             ))}
