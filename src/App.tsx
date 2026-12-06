@@ -273,7 +273,7 @@ export default function App() {
             </div>
             <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-[#07251c] transition-all hover:bg-emerald-300 active:scale-[0.98]" type="submit">Continue <ArrowRight size={16} /></button>
           </form>
-          <p className="mt-7 text-center text-xs tracking-wide text-white/30">NEXUS · AI WORKSPACE</p>
+          <p className="mt-7 text-center text-xs tracking-wide text-white/30">NEXUS · AI WORKSPACE</p><p className="mt-2 text-center text-xs text-white/60">Independent project. Not affiliated with Hanover or Norwich schools.</p>
         </div>
       </main>
     );
