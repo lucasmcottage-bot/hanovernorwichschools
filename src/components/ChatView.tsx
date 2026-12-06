@@ -7,6 +7,7 @@ import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
 import { extractTextFromFile } from '../lib/files';
 import { MessageBubble } from './MessageBubble';
 import NexusLogo from './NexusLogo';
+import { submitNexusFeedback } from '../lib/feedback';
 
 interface Props {
   conversation: Conversation;
@@ -300,6 +301,19 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                 message={m}
                 streaming={streaming && i === messages.length - 1 && m.role === 'assistant'}
                 onRegenerate={m.role === 'assistant' && i > 0 ? () => regenerate(i) : undefined}
+                onFeedback={m.role === 'assistant' ? (rating) => {
+                  let question = '';
+                  for (let j = i - 1; j >= 0; j--) {
+                    if (messages[j].role === 'user') { question = messages[j].content; break; }
+                  }
+                  void submitNexusFeedback({
+                    conversationId: conversation.id,
+                    messageId: m.id,
+                    rating,
+                    question,
+                    answer: m.content,
+                  });
+                } : undefined}
               />
             ))}
             {streaming && messages[messages.length - 1]?.content === '' && (
