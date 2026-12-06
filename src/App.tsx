@@ -113,17 +113,20 @@ export default function App() {
     (async () => {
       try {
         const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/gemini-chat`, {
-          method: 'POST',
+          method: 'GET',
           headers: {
-            'Content-Type': 'application/json',
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
           },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }], complexity: 'simple' }),
+          cache: 'no-store',
         });
         if (cancelled) return;
-        if (res.ok) setAiStatus('ok');
-        else if (res.status === 503) setAiStatus('no-key');
-        else setAiStatus('error');
+        if (!res.ok) {
+          setAiStatus('error');
+          return;
+        }
+        const status = await res.json();
+        setAiStatus(status.configured ? 'ok' : 'no-key');
       } catch {
         if (!cancelled) setAiStatus('error');
       }
