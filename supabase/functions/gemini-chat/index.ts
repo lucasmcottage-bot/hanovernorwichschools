@@ -84,8 +84,8 @@ async function authorizeRequest(req: Request): Promise<boolean> {
 
   if (!looksLikeProjectKey || !bearer) return false;
 
-  // A public project key by itself must never grant chat access.
-  if (bearer === apiKey) return false;
+  // Guest mode uses the public project key; rate limiting is enforced by IP.
+  if (bearer === apiKey) return true;
 
   // Signed-in requests must carry a real, valid Supabase user session.
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
