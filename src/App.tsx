@@ -13,6 +13,13 @@ import { pushSync, pullSync, markPushed } from './lib/sync';
 
 type View = 'chat' | 'calculator' | 'settings';
 
+function makeChatTitle(message: string): string {
+  const words = message.replace(/[#*_\n\r]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 'New chat';
+  const title = words.slice(0, 7).join(' ');
+  return title.length > 52 ? title.slice(0, 49).trimEnd() + '…' : title;
+}
+
 function newConversation(): Conversation {
   const now = Date.now();
   return {
@@ -149,7 +156,7 @@ export default function App() {
         const messages = updater(c.messages);
         const firstUser = messages.find((m) => m.role === 'user');
         const title =
-          c.title === 'New chat' && firstUser ? firstUser.content.slice(0, 48) || c.title : c.title;
+          c.title === 'New chat' && firstUser ? makeChatTitle(firstUser.content) || c.title : c.title;
         return { ...c, messages, title, updatedAt: Date.now() };
       }),
     );
