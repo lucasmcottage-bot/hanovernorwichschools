@@ -111,11 +111,8 @@ export async function streamChat(
     } catch {
       // non-JSON error body
     }
-    if (res.status === 429) {
-      code = 'QUOTA';
-      msg =
-        'The Gemini usage limit has been reached for now. Please wait a bit and try again.';
-    }
+    // Preserve the backend's specific 429 message: it distinguishes Nexus
+    // request limits from Google's separate Gemini project quota.
     throw new ApiError(msg, code);
   }
 
