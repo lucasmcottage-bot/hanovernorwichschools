@@ -23,11 +23,11 @@
   }
 
   .dark {
-    --bg: #171717;
+    --bg: #101010;
     --bg-secondary: #111111;
-    --bg-tertiary: #272727;
-    --surface: #212121;
-    --sidebar: #101010;
+    --bg-tertiary: #202020;
+    --surface: #191919;
+    --sidebar: #0b0b0b;
     --border: #303030;
     --text: #ececec;
     --text-secondary: #a3a3a8;
@@ -469,3 +469,7 @@
  .nexus-view-enter,.nexus-loader-mark::before,.nexus-loader-mark>svg,.nexus-loading-track i,.nexus-thinking-mark,.nexus-thinking-dots i,.nexus-guide-section>div { animation:none!important; }
  .nexus-chevron { transition:none!important; }
 }
+
+/* Explicit dark workspace background, separate from the sidebar and cards. */
+html.dark .nexus-scenery { background-color: #101010 !important; background-image: none; }
+html.dark .scenery-main { background-color: #101010; background-image: none; }
