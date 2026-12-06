@@ -5,6 +5,8 @@ type SyncedData = { settings: Settings; conversations: Conversation[] };
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let lastPushed = '';
+let syncGeneration = 0;
+export function cancelSync(){syncGeneration++;if(syncTimer)clearTimeout(syncTimer);syncTimer=null;lastPushed='';}
 
 function payload(settings: Settings, conversations: Conversation[]): string {
   return JSON.stringify({ settings, conversations });
@@ -18,23 +20,24 @@ export function isSignedInForSync(): boolean {
 export function pushSync(settings: Settings, conversations: Conversation[]): void {
   if (!authClient) return;
   const body = payload(settings, conversations);
-  if (body === lastPushed) return;
   if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    const client = authClient;
-    if (!client) return;
-    const { data } = await client.auth.getSession();
-    if (!data.session) return;
-    lastPushed = body;
-    await client
-      .from('user_data')
-      .upsert({
-        user_id: data.session.user.id,
-        settings,
-        conversations,
-        updated_at: new Date().toISOString(),
-      });
-  }, 1500);
+  const generation=++syncGeneration;
+  if(body===lastPushed)return;
+  const client=authClient;
+  const sessionPromise=client.auth.getSession();
+  const send=async(attempt=0)=>{
+    try {
+      const {data:original}=await sessionPromise;
+      const {data:current}=await client.auth.getSession();
+      if(generation!==syncGeneration||!original.session||original.session.user.id!==current.session?.user.id)return;
+      const {error}=await client.from('user_data').upsert({user_id:original.session.user.id,settings,conversations,updated_at:new Date().toISOString()});
+      if(error)throw error;
+      if(generation===syncGeneration)lastPushed=body;
+    }catch{
+      if(generation===syncGeneration&&attempt<4)syncTimer=setTimeout(()=>void send(attempt+1),2000*2**attempt);
+    }
+  };
+  syncTimer=setTimeout(()=>void send(),1500);
 }
 
 // Pull cloud data for the signed-in account. Returns null if none exists.
