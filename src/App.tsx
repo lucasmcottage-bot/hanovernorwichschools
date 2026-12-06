@@ -26,6 +26,22 @@ function makeChatTitle(message: string): string {
   return (title.charAt(0).toUpperCase()+title.slice(1)).slice(0,52);
 }
 
+// Upgrade legacy automatic titles without overwriting recognizable custom names.
+function refreshAutoTitle(c:Conversation):Conversation {
+  const first=c.messages.find(m=>m.role==='user'&&m.content.trim());
+  if(!first)return c;
+  const text=first.content.replace(/[#*_\n\r]/g,' ').trim();
+  const words=text.split(/\s+/);
+  const old=words.slice(0,7).join(' ');
+  const legacy=old.length>52?old.slice(0,49).trimEnd()+'…':old;
+  const title=c.title.trim();
+  if(title==='New chat'||title.toLowerCase()===legacy.toLowerCase()||title.toLowerCase()===words[0].toLowerCase()){
+    const next=makeChatTitle(first.content);
+    return next===c.title?c:{...c,title:next};
+  }
+  return c;
+}
+
 function newConversation(): Conversation {
   const now = Date.now();
   return {
@@ -43,7 +59,7 @@ export default function App() {
   const [showEntryPassword, setShowEntryPassword] = useState(false);
   const [entryError, setEntryError] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
+  const [conversations, setConversations] = useState<Conversation[]>(()=>loadConversations().map(refreshAutoTitle));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>(()=>new URLSearchParams(location.hash.slice(1)).has('graph')?'graphing':'chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -90,7 +106,7 @@ export default function App() {
         setSettings({ ...loadSettings(), ...remote.settings });
       }
       if (Array.isArray(remote.conversations) && remote.conversations.length > 0) {
-        setConversations(remote.conversations);
+        setConversations(remote.conversations.map(refreshAutoTitle));
         setActiveId(null);
       }
       markPushed(remote.settings, remote.conversations);
@@ -168,7 +184,7 @@ export default function App() {
         const firstUser = messages.find((m) => m.role === 'user');
         const title =
           c.title === 'New chat' && firstUser ? makeChatTitle(firstUser.content) || c.title : c.title;
-        return { ...c, messages, title, updatedAt: Date.now() };
+        return refreshAutoTitle({ ...c, messages, title, updatedAt: Date.now() });
       }),
     );
   }, []);
