@@ -1,4 +1,3 @@
-import type { Attachment } from '../types';
 
 export async function extractTextFromFile(file: File): Promise<string> {
   const lower = file.name.toLowerCase();
