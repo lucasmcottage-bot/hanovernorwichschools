@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, RefreshCw, User, AlertTriangle } from 'lucide-react';
+import { Check, Copy, RefreshCw, User, AlertTriangle, ThumbsUp, ThumbsDown, Flag } from 'lucide-react';
 import type { Message } from '../types';
 import { useSanitizedMarkdown } from '../lib/markdown';
 import NexusLogo from './NexusLogo';
@@ -8,12 +8,15 @@ interface Props {
   message: Message;
   streaming?: boolean;
   onRegenerate?: () => void;
+  onFeedback?: (rating: 'up' | 'down' | 'report') => void;
 }
 
-export function MessageBubble({ message, streaming, onRegenerate }: Props) {
+export function MessageBubble({ message, streaming, onRegenerate, onFeedback }: Props) {
   const isUser = message.role === 'user';
   const html = useSanitizedMarkdown(message.content);
   const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
+  const [reported, setReported] = useState(false);
 
   const copy = async () => {
     try {
@@ -67,10 +70,19 @@ export function MessageBubble({ message, streaming, onRegenerate }: Props) {
         </div>
 
         {!isUser && !streaming && !message.error && (
-          <div className="flex gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <div className="flex flex-wrap gap-1 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100">
             <button className="btn-ghost px-2 py-1 text-xs" onClick={copy} title="Copy response">
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {copied ? 'Copied' : 'Copy'}
+            </button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setFeedback('up'); onFeedback?.('up'); }} title="Helpful" style={{ color: feedback === 'up' ? 'var(--accent)' : undefined }}>
+              <ThumbsUp size={13} />
+            </button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setFeedback('down'); onFeedback?.('down'); }} title="Not helpful" style={{ color: feedback === 'down' ? 'var(--danger)' : undefined }}>
+              <ThumbsDown size={13} />
+            </button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { setReported(true); onFeedback?.('report'); }} title="Report answer" disabled={reported}>
+              <Flag size={13} /> {reported ? 'Reported' : 'Report'}
             </button>
             {onRegenerate && (
               <button className="btn-ghost px-2 py-1 text-xs" onClick={onRegenerate} title="Regenerate response">
