@@ -16,10 +16,14 @@ import { pushSync, pullSync, markPushed, cancelSync } from './lib/sync';
 type View = 'chat' | 'calculator' | 'graphing' | 'settings';
 
 function makeChatTitle(message: string): string {
-  const words = message.replace(/[#*_\n\r]/g, ' ').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return 'New chat';
-  const title = words.slice(0, 7).join(' ');
-  return title.length > 52 ? title.slice(0, 49).trimEnd() + '…' : title;
+  const clean=message.replace(/[#*_\x60\n\r]/g,' ').replace(/[^\p{L}\p{N}\s'’-]/gu,' ').trim();
+  if(!clean)return 'New chat';
+  const stop=new Set(['i','me','my','you','your','can','could','would','should','please','pls','help','tell','give','make','do','does','did','is','are','was','were','what','how','why','when','where','who','the','a','an','to','of','for','in','on','with','about','it','this','that','and','or','be','have','has','want','need','like','just','hey','hi','hello','bro','gng']);
+  const all=clean.split(/\s+/);
+  const useful=all.filter(w=>!stop.has(w.toLowerCase()));
+  const words=(useful.length?useful:all).slice(0,3);
+  const title=words.join(' ');
+  return (title.charAt(0).toUpperCase()+title.slice(1)).slice(0,52);
 }
 
 function newConversation(): Conversation {
