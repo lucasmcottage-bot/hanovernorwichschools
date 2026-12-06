@@ -39,7 +39,7 @@ export async function signUpEmail(email: string, password: string): Promise<Auth
   });
   if (error) return { ok: false, message: friendlyAuthError(error.message) };
   if (!data.session) {
-    return { ok: false, message: 'Confirmation requested. Check your inbox and spam folder. If no email arrives, the project owner may need to configure a custom email sender.' };
+    return await signInEmail(email, password);
   }
   return { ok: true, email: data.user?.email ?? email };
 }
@@ -103,6 +103,6 @@ function friendlyAuthError(msg: string): string {
   }
   if (m.includes('valid email')) return 'That does not look like a valid email address.';
   if (m.includes('email_address_not_authorized')) return 'Supabase default email can only send to approved team addresses. The site owner must set up custom SMTP to send confirmations to everyone.';
-  if (m.includes('not confirmed')) return 'Check your inbox for a confirmation link, then sign in.';
+  if (m.includes('not confirmed')) return 'This account is still unconfirmed in Supabase. Contact the site owner or try a new account.';
   return msg;
 }
