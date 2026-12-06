@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   live-test:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Run Gemini live smoke test'
     runs-on: ubuntu-latest
     steps:
       - name: Check Gemini backend health
