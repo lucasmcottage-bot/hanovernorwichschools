@@ -535,3 +535,35 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 .nexus-phone .nexus-graph-zoom button { min-width:44px; min-height:44px; }
 .nexus-phone .nexus-graph-settings { max-height:calc(100% - 16px); overflow:auto; max-width:calc(100% - 68px); padding:10px; }
 .nexus-phone .nexus-graph-expressions input { min-width:0; }
+
+/* Mobile-first graph workspace: independent graph, expression and tool screens. */
+.nexus-phone .nexus-graph { overflow:hidden; min-height:0; background:var(--bg); }
+.nexus-phone .nexus-mobile-graph-title { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; flex-shrink:0; }
+.nexus-phone .nexus-mobile-graph-title button { color:var(--accent); padding:8px 14px; border:1px solid var(--border); border-radius:12px; }
+.nexus-phone .nexus-mobile-graph-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 12px 8px; padding:4px; gap:3px; border-radius:13px; background:var(--bg-tertiary); flex-shrink:0; }
+.nexus-phone .nexus-mobile-graph-nav button { min-height:40px; font-size:13px; border-radius:10px; font-weight:600; }
+.nexus-phone .nexus-mobile-graph-nav button[aria-pressed=true] { background:var(--surface); color:var(--accent); box-shadow:var(--shadow); }
+.nexus-phone .nexus-graph-body { flex:1 1 0; min-height:0; overflow:hidden; position:relative; }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-body { flex:1 1 0; }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-canvas { flex:1 1 0; min-height:0; height:auto; width:100%; background:var(--surface); }
+.nexus-phone .nexus-graph-panel-graph .nexus-graph-expressions,.nexus-phone .nexus-graph-panel-tools .nexus-graph-expressions { display:none; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-body { flex:1 1 0; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-expressions { flex:1 1 0; min-height:0; max-height:none; padding:8px; border:0; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-expressions>div { border-color:var(--border); }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-expressions>div.flex-1 { min-height:0; overflow:auto; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-expressions>div.flex-1>div { background:var(--surface); border-radius:12px; margin:6px 0; border:1px solid var(--border); padding:12px; }
+.nexus-phone .nexus-graph-expressions input:not([type=range]):not([type=color]) { font-size:20px; }
+.nexus-phone .nexus-graph-expressions button { min-height:40px; }
+.nexus-phone .nexus-graph-panel-expressions .nexus-graph-canvas,.nexus-phone .nexus-graph-panel-tools .nexus-graph-canvas { position:absolute; visibility:hidden; pointer-events:none; height:360px; min-height:360px; width:100%; }
+.nexus-phone .nexus-mobile-add-expression { position:absolute; bottom:38px; left:12px; z-index:5; background:var(--accent); color:var(--accent-text); border-radius:14px; padding:12px 16px; font-size:14px; font-weight:700; box-shadow:var(--shadow); }
+.nexus-phone .nexus-graph-zoom { border-radius:12px; padding:4px; box-shadow:var(--shadow); }
+.nexus-phone .nexus-mobile-graph-tools { flex:1 1 0; min-height:0; overflow:auto; padding:4px 12px 16px; }
+.nexus-phone .nexus-mobile-graph-tools section { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:12px; margin-bottom:10px; }
+.nexus-phone .nexus-mobile-graph-tools h3 { font-weight:700; font-size:14px; margin-bottom:10px; }
+.nexus-phone .nexus-mobile-tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px; }
+.nexus-phone .nexus-mobile-tool-grid>button,.nexus-phone .nexus-mobile-tool-grid>label { display:flex; align-items:center; justify-content:space-between; text-align:left; min-height:44px; padding:9px; border:1px solid var(--border); border-radius:10px; background:var(--bg); font-size:13px; }
+.nexus-phone .nexus-mobile-tool-grid button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
+.nexus-phone .nexus-graph-panel-tools .nexus-graph-body { flex:0 0 auto; }
+.nexus-phone .nexus-graph-panel-tools .nexus-graph-body:has(.nexus-graph-ai) { flex:0 1 45%; min-height:150px; }
+.nexus-phone .nexus-graph-panel-tools .nexus-graph-ai { min-height:0; max-height:none; flex:1; border-top:1px solid var(--border); border-right:0; overflow:auto; }
+.nexus-phone .nexus-graph-panel-tools .nexus-graph-body:not(:has(.nexus-graph-ai)) { height:0; }
