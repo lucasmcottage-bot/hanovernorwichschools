@@ -6,7 +6,6 @@ import { signInEmail, signUpEmail, type AuthResult } from '../lib/auth';
 interface Props {
   onSignedIn: (email: string) => void;
   onGuest: () => void;
-  onBack: () => void;
 }
 
 type Mode = 'choose' | 'signin' | 'signup';
