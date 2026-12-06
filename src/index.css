@@ -6,36 +6,36 @@
 
 @layer base {
   :root {
-    --bg: #ffffff;
-    --bg-secondary: #f7f7f8;
-    --bg-tertiary: #ececf1;
-    --surface: #ffffff;
-    --sidebar: #f7f7f8;
-    --border: #e5e5e8;
+    --bg: #f5f5f3;
+    --bg-secondary: #eeefed;
+    --bg-tertiary: #e6e7e5;
+    --surface: #fafaf8;
+    --sidebar: #eceeeb;
+    --border: #dbddda;
     --text: #1a1a1e;
     --text-secondary: #565660;
     --accent: #10a37f;
     --accent-hover: #0d8c6d;
     --accent-text: #ffffff;
     --danger: #e02e2a;
-    --bubble-user: #ececf1;
+    --bubble-user: #e8eae7;
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   }
 
   .dark {
-    --bg: #212121;
-    --bg-secondary: #181818;
-    --bg-tertiary: #2f2f2f;
-    --surface: #2f2f2f;
-    --sidebar: #181818;
-    --border: #3a3a3a;
+    --bg: #171717;
+    --bg-secondary: #111111;
+    --bg-tertiary: #272727;
+    --surface: #212121;
+    --sidebar: #101010;
+    --border: #303030;
     --text: #ececec;
     --text-secondary: #a3a3a8;
     --accent: #19c69a;
     --accent-hover: #15ab84;
     --accent-text: #08120f;
     --danger: #ff5c57;
-    --bubble-user: #323232;
+    --bubble-user: #2b2b2b;
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
   }
 
@@ -386,10 +386,10 @@
 
 /* Nexus scenery: soft, static backgrounds; artwork never intercepts input. */
 .nexus-scenery {
-  background-image: radial-gradient(ellipse at 75% 0%, #b4d5f32e, transparent 62%), radial-gradient(ellipse at 95% 95%, #f3d8bd35, transparent 55%);
+  background-image: radial-gradient(ellipse at 75% 0%, #b4c9df16, transparent 62%), radial-gradient(ellipse at 95% 95%, #d7c9af19, transparent 55%);
 }
 .dark .nexus-scenery {
-  background-image: radial-gradient(ellipse at 80% 0%, #7489db16, transparent 60%), radial-gradient(ellipse at 95% 100%, #46b4ad10, transparent 55%);
+  background-image: radial-gradient(ellipse at 80% 0%, #92929208, transparent 60%), radial-gradient(ellipse at 95% 100%, #77777706, transparent 55%);
 }
 .theme-christmas .nexus-scenery {
   background-image: radial-gradient(ellipse at 80% 0%, #b8d9c31c, transparent 60%), radial-gradient(ellipse at 95% 100%, #b9934520, transparent 55%);
