@@ -11,7 +11,7 @@ import type { Conversation, Message, Settings } from './types';
 import { loadConversations, loadSettings } from './lib/storage';
 import { isConfigured } from './lib/gemini';
 import { getSessionEmail, authAvailable, signOutEmail } from './lib/auth';
-import { pushSync, pullSync, markPushed } from './lib/sync';
+import { pushSync, pullSync, markPushed, cancelSync } from './lib/sync';
 
 type View = 'chat' | 'calculator' | 'graphing' | 'settings';
 
@@ -196,6 +196,7 @@ export default function App() {
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    cancelSync();
     await signOutEmail();
     setAccountEmail(null);
     setMode('choose');
@@ -223,7 +224,7 @@ export default function App() {
 
   // Persist settings
   useEffect(() => {
-    localStorage.setItem('wc:settings', JSON.stringify(settings));
+    try{localStorage.setItem('wc:settings', JSON.stringify(settings));}catch{/* storage unavailable */}
   }, [settings]);
 
   // Sync to the cloud whenever signed in and data changes
