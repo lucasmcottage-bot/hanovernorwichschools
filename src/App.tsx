@@ -41,16 +41,6 @@ export default function App() {
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
 
-  // Remember how the user entered last time (account or guest)
-  const [entry, setEntry] = useState<'account' | 'guest' | null>(() => {
-    try {
-      const v = localStorage.getItem('wc:entry');
-      return v === 'account' || v === 'guest' ? v : null;
-    } catch {
-      return null;
-    }
-  });
-
   // After unlock: resume previous entry mode, or ask once
   useEffect(() => {
     let cancelled = false;
@@ -60,8 +50,6 @@ export default function App() {
         if (cancelled) return;
         if (email) {
           setAccountEmail(email);
-          setEntry('account');
-          try { localStorage.setItem('wc:entry', 'account'); } catch { /* ignore */ }
           setMode('app');
           await downloadFromCloud();
           return;
@@ -203,7 +191,6 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     await signOutEmail();
     setAccountEmail(null);
-    try { localStorage.removeItem('wc:entry'); } catch { /* ignore */ }
     setMode('choose');
   }, []);
 
@@ -261,8 +248,6 @@ export default function App() {
       <AccountChooser
         onSignedIn={(email) => {
           setAccountEmail(email);
-          setEntry('account');
-          try { localStorage.setItem('wc:entry', 'account'); } catch { /* ignore */ }
           setMode('app');
           downloadFromCloud();
         }}
@@ -347,14 +332,11 @@ export default function App() {
               accountEmail={accountEmail}
               onSignedIn={(email) => {
                 setAccountEmail(email);
-                setEntry('account');
-                try { localStorage.setItem('wc:entry', 'account'); } catch { /* ignore */ }
                 downloadFromCloud();
               }}
               onSignOut={handleSignOut}
               onAccountDeleted={() => {
                 setAccountEmail(null);
-                try { localStorage.removeItem('wc:entry'); } catch { /* ignore */ }
                 setMode('choose');
               }}
             />
