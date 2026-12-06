@@ -238,6 +238,11 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             Preferences are saved automatically in your browser.
           </p>
         </header>
+        <section className="card">
+          <h2 className="mb-2 text-sm font-semibold">Device layout</h2>
+          <p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Choose the interface that fits your device. Narrow screens always use safe, touch-friendly controls.</p>
+          <div className="grid grid-cols-3 gap-2">{([['auto','Automatic'],['phone','Phone / iPhone'],['laptop','Laptop / desktop']] as const).map(([id,label])=><button key={id} aria-pressed={(settings.layout??'auto')===id} className="rounded-xl border px-2 py-3 text-xs font-semibold" style={{borderColor:(settings.layout??'auto')===id?'var(--accent)':'var(--border)',background:(settings.layout??'auto')===id?'var(--bg-tertiary)':'var(--surface)'}} onClick={()=>onChange({layout:id})}>{label}</button>)}</div>
+        </section>
 
         <details className="card nexus-guide">
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><Info size={17}/><span className="flex-1">Instructions</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
