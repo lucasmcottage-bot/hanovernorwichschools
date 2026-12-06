@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, Send, Paperclip, X, Loader2, Trash2, Eraser, FileText, Info, ChevronDown,
+  Plus, Send, Paperclip, X, Loader2, Eraser, FileText, Info, ChevronDown,
 } from 'lucide-react';
 import type { Attachment, Complexity, Conversation, Message } from '../types';
 import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
