@@ -155,7 +155,7 @@ async function checkRateLimit(req: Request): Promise<boolean> {
     return await response.json() === true;
   };
 
-  if (!await consume("minute", 15, 60)) return false;
+  if (!await consume("minute", 7, 60)) return false;
   return await consume("day", 200, 86400);
 }
 
