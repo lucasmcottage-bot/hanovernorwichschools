@@ -3,7 +3,8 @@ import { authClient } from './auth';
 
 // Reads Supabase client config from env (injected at build time)
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Supabase publishable keys are designed to be public in browser apps.
+const SUPABASE_ANON_KEY = 'sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM';
 
 export class ApiError extends Error {
   code: string;
