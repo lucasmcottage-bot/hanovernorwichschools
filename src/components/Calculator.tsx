@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Delete, History, Trash2, Sigma, X, Activity,
+  Delete, History, Trash2, Sigma, X, Copy, Undo2, Redo2,
 } from 'lucide-react';
-import { evaluate, formatResult, tryEvaluate, CalcError } from '../lib/math';
+import { formatResult, tryEvaluate } from '../lib/math';
 import type { AngleMode } from '../types';
 
 interface HistoryItem {
@@ -49,10 +49,11 @@ const sciKeys: Key[] = [
   { label: 'acos', push: 'acos(', tone: 'fn' },
   { label: 'atan', push: 'atan(', tone: 'fn' },
   { label: '1/x', push: '1/', tone: 'fn' },
-  { label: 'x/3', push: '/3', tone: 'fn' },
-  { label: 'EE', push: 'e', tone: 'fn' },
+  { label: '|x|', push: 'abs(', tone: 'fn' },
+  { label: 'EE', push: 'E', tone: 'fn' },
 ];
 
+const extraKeys:Key[]=[['sinh','sinh('],['cosh','cosh('],['tanh','tanh('],['log₂','log2('],['ⁿ√x','nthroot('],['nCr','ncr('],['nPr','npr('],['GCD','gcd('],['LCM','lcm('],['mod','mod('],['floor','floor('],['ceil','ceil('],['round','round('],['exp','exp('],['φ','phi'],['τ','tau'],[',',','],['Ans','ANS']].map(([label,push])=>({label,push,tone:'fn'}));
 const memKeys: Key[] = [
   { label: 'MC', push: 'MC', tone: 'fn' },
   { label: 'MR', push: 'MR', tone: 'fn' },
@@ -89,8 +90,17 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   const [error, setError] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [showSci, setShowSci] = useState(true);
-  const [showGraph, setShowGraph] = useState(false);
-  const [graphFn, setGraphFn] = useState('sin(x)');
+  const [advanced,setAdvanced]=useState(false);
+  const [answer,setAnswer]=useState<number|null>(null);
+  const [lastExpression,setLastExpression]=useState('');
+  const [format,setFormat]=useState<'decimal'|'fraction'|'scientific'>('decimal');
+  const [past,setPast]=useState<string[]>([]),[future,setFuture]=useState<string[]>([]);
+  const [finished,setFinished]=useState(false);
+  const [notice,setNotice]=useState('');
+  const update=(value:string)=>{setPast(p=>[...p.slice(-99),input]);setFuture([]);setInput(value);setFinished(false);setError('');};
+  const undo=()=>{if(!past.length)return;setFuture(f=>[input,...f]);setInput(past[past.length-1]);setPast(p=>p.slice(0,-1));setFinished(false);setError('');};
+  const redo=()=>{if(!future.length)return;setPast(p=>[...p,input]);setInput(future[0]);setFuture(f=>f.slice(1));setFinished(false);setError('');};
+  const display=(n:number)=>{if(format==='scientific')return n.toExponential(10);if(format==='fraction'){for(let d=1;d<=10000;d++){const k=Math.round(n*d);if(Number.isSafeInteger(k)&&Math.abs(n-k/d)<1e-12*Math.max(1,Math.abs(n)))return d===1?String(k):k+'/'+d;}}return formatResult(n);};
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -104,17 +114,16 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   const liveResult = useMemo(() => {
     if (!input.trim() || /[=]$/.test(input)) return null;
     const r = tryEvaluate(input, angle);
-    return r.error ? null : r.text!;
-  }, [input, angle]);
+    return r.error || r.value===undefined ? null : display(r.value);
+  }, [input, angle,format]);
 
   const insert = (text: string) => {
-    setInput((prev) => prev + text);
-    inputRef.current?.focus();
+    const el=inputRef.current;const fresh=finished&&!/^[+*/^%!-]/.test(text);const a=fresh?0:el?.selectionStart??input.length,b=fresh?0:el?.selectionEnd??a,base=fresh?'':input;update(base.slice(0,a)+text+base.slice(b));requestAnimationFrame(()=>{el?.focus();el?.setSelectionRange(a+text.length,a+text.length);});
   };
 
   const press = (k: Key) => {
     const p = k.push;
-    if (p === 'AC') { setInput(''); setError(''); return; }
+    if (p === 'AC') { update('');setLastExpression('');return; } if(p==='ANS'){if(answer!==null)insert('('+answer+')');return;} if(p==='NEG'){update(input.startsWith('-(')&&input.endsWith(')')?input.slice(2,-1):'-('+ (input||'0') +')');return;} if(p==='1/'){update('1/('+ (input||'1') +')');return;}
     if (p === '=') { doEquals(); return; }
     if (p === 'MC') { setMemory(0); localStorage.setItem(MEMORY_KEY, '0'); return; }
     if (p === 'MR') { insert(String(memory)); return; }
@@ -140,14 +149,14 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
     }
     const text = formatResult(r.value);
     setHistory((h) => [{ id: crypto.randomUUID(), expr: input, result: text }, ...h].slice(0, 100));
-    setInput(text);
+    setLastExpression(input+' =');setAnswer(r.value);update(String(r.value));setFinished(true);
     setError('');
   };
 
-  const backspace = () => setInput((p) => p.slice(0, -1));
+  const backspace = () => {const el=inputRef.current,a=el?.selectionStart??input.length,b=el?.selectionEnd??a,k=a===b?Math.max(0,a-1):a;update(input.slice(0,k)+input.slice(b));requestAnimationFrame(()=>{el?.focus();el?.setSelectionRange(k,k);});};
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') { e.preventDefault(); doEquals(); }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}else if (e.key === 'Enter') { e.preventDefault(); doEquals(); }
     else if (e.key === 'Escape') { setInput(''); setError(''); }
   };
 
@@ -162,8 +171,8 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   ];
 
   return (
-    <div className="flex h-full flex-col gap-3 p-4 md:p-6">
-      {/* Top bar: angle mode + graph toggle */}
+    <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-4 overflow-y-auto p-4 md:p-6">
+      <div><h2 className="text-xl font-semibold">Scientific calculator</h2><p className="text-xs opacity-60">Nexus • Precision tools</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl border p-0.5" style={{ background: 'var(--surface)' }}>
           {(['deg', 'rad'] as AngleMode[]).map((m) => (
@@ -179,9 +188,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
             </button>
           ))}
         </div>
-        <button className="btn-ghost text-xs" onClick={() => setShowGraph((s) => !s)}>
-          <Activity size={15} /> Graph
-        </button>
+        <button className="btn-ghost text-xs" onClick={()=>setAdvanced(v=>!v)}>Advanced {advanced?'▲':'▼'}</button>
         <button className="btn-ghost text-xs" onClick={() => setShowSci((s) => !s)}>
           <Sigma size={15} /> Scientific {showSci ? '▲' : '▼'}
         </button>
@@ -199,24 +206,19 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
 
       <div className="flex min-h-0 flex-1 gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {/* Graph panel */}
-          {showGraph && (
-            <GraphPanel fnStr={graphFn} angle={angle} onClose={() => setShowGraph(false)} onFnChange={setGraphFn} />
-          )}
-
           {/* Display */}
           <div
             className="rounded-2xl border px-4 py-4 transition-all"
             style={{ background: 'var(--surface)', borderColor: error ? 'var(--danger)' : 'var(--border)' }}
           >
-            <textarea
+            <div className="mb-2 flex items-center justify-between text-xs opacity-70"><span>{lastExpression||'Ready'}</span><span>{angle.toUpperCase()}</span></div><textarea
               ref={inputRef}
               value={input}
-              onChange={(e) => { setInput(e.target.value); setError(''); }}
+              onChange={(e) => { update(e.target.value); }}
               onKeyDown={handleKeyDown}
               rows={2}
               spellCheck={false}
-              className="w-full resize-none bg-transparent text-right text-2xl font-medium outline-none md:text-3xl"
+              className="w-full resize-none bg-transparent text-right text-3xl font-medium tabular-nums outline-none md:text-4xl"
               style={{ color: 'var(--text)' }}
               placeholder="0"
               aria-label="Calculator input"
@@ -225,20 +227,21 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
               {error ? (
                 <span className="text-xs font-medium" style={{ color: 'var(--danger)' }}>{error}</span>
               ) : <span />}
-              {liveResult && !error && (
+              {liveResult && !error && (!finished||format!=='decimal') && (
                 <span className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>= {liveResult}</span>
               )}
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2"><button className="btn-ghost" title="Undo" disabled={!past.length} onClick={undo}><Undo2 size={16}/></button><button className="btn-ghost" title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={16}/></button><button className="btn-ghost" title="Copy result" onClick={async()=>{try{await navigator.clipboard.writeText(liveResult??input);setNotice('Copied');}catch{setNotice('Copy failed');}}}><Copy size={16}/></button><button className="btn-ghost" onClick={backspace}><Delete size={16}/></button><button className="btn-ghost text-xs" onClick={()=>press({label:'Ans',push:'ANS'})}>Ans</button><button className="btn-ghost text-xs" onClick={()=>press({label:'±',push:'NEG'})}>±</button><select aria-label="Result format" className="ml-auto rounded border bg-[var(--surface)] p-2 text-xs" value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="decimal">Decimal</option><option value="fraction">Fraction</option><option value="scientific">Scientific</option></select><span className="text-xs">{notice}</span></div>
           {/* Scientific pad */}
           {showSci && (
-            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9">
-              {sciKeys.map((k, i) => (
+            <div className="grid grid-cols-6 gap-2">
+              {(advanced?[...sciKeys,...extraKeys]:sciKeys).map((k, i) => (
                 <button
                   key={i}
                   onClick={() => press(k)}
-                  className="rounded-lg py-2 text-xs font-medium transition-transform active:scale-95"
+                  className="rounded-xl py-3 text-sm font-medium transition-transform active:scale-95"
                   style={keyStyle(k.tone)}
                   title={k.label}
                 >
@@ -268,7 +271,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
               <button
                 key={i}
                 onClick={() => press(k)}
-                className={`rounded-xl py-3.5 text-base transition-transform active:scale-95 ${k.wide ? 'col-span-2' : ''} ${toneClass(k.tone)}`}
+                className={`rounded-xl py-4 text-xl transition-transform active:scale-95 ${k.wide ? 'col-span-2' : ''} ${toneClass(k.tone)}`}
                 style={keyStyle(k.tone)}
               >
                 {k.label}
@@ -312,7 +315,7 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
                 {history.map((h) => (
                   <li key={h.id}>
                     <button
-                      onClick={() => { setInput(h.expr); setShowHistory(false); }}
+                      onClick={() => { update(h.expr); setShowHistory(false); }}
                       className="w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-tertiary)]"
                     >
                       <div className="truncate text-xs" style={{ color: 'var(--text-secondary)' }}>{h.expr}</div>
@@ -329,109 +332,3 @@ export default function Calculator({ initialExpr }: { initialExpr?: string }) {
   );
 }
 
-// ─── Graphing panel ──────────────────────────────────────────────────────────
-
-function GraphPanel({
-  fnStr, angle, onClose, onFnChange,
-}: {
-  fnStr: string;
-  angle: AngleMode;
-  onClose: () => void;
-  onFnChange: (s: string) => void;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, w, h);
-
-    // Sample the function first; bail with a friendly message if invalid
-    const compiled = compileFn(fnStr, angle);
-    if (compiled.error) { setErr(compiled.error); return; }
-    setErr('');
-
-    const range = { xMin: -10, xMax: 10, yMin: -6, yMax: 6 };
-    const toX = (x: number) => ((x - range.xMin) / (range.xMax - range.xMin)) * w;
-    const toY = (y: number) => h - ((y - range.yMin) / (range.yMax - range.yMin)) * h;
-
-    // Grid
-    ctx.strokeStyle = 'var(--border)';
-    ctx.globalAlpha = 0.4;
-    for (let gx = -10; gx <= 10; gx += 2) {
-      ctx.beginPath(); ctx.moveTo(toX(gx), 0); ctx.lineTo(toX(gx), h); ctx.stroke();
-    }
-    for (let gy = -6; gy <= 6; gy += 2) {
-      ctx.beginPath(); ctx.moveTo(0, toY(gy)); ctx.lineTo(w, toY(gy)); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    // Axes
-    ctx.strokeStyle = 'var(--text-secondary)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, toY(0)); ctx.lineTo(w, toY(0)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), h); ctx.stroke();
-
-    // Curve
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#10a37f';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    let started = false;
-    let lastY: number | null = null;
-    for (let px = 0; px <= w; px++) {
-      const x = range.xMin + (px / w) * (range.xMax - range.xMin);
-      const y = compiled.fn(x);
-      if (!Number.isFinite(y)) { started = false; lastY = null; continue; }
-      if (lastY !== null && Math.abs(y - lastY) > 50) { started = false; } // discontinuity
-      const py = toY(y);
-      if (!started) { ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
-      lastY = y;
-    }
-    ctx.stroke();
-  }, [fnStr, angle]);
-
-  return (
-    <div className="rounded-2xl border p-3" style={{ background: 'var(--surface)' }}>
-      <div className="mb-2 flex items-center gap-2">
-        <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>y =</span>
-        <input
-          value={fnStr}
-          onChange={(e) => onFnChange(e.target.value)}
-          spellCheck={false}
-          className="input-base flex-1 !py-1.5 font-mono text-sm"
-          placeholder="e.g. sin(x), x^2, x/3"
-        />
-        <button className="btn-ghost p-1.5" onClick={onClose}><X size={15} /></button>
-      </div>
-      {err && <p className="mb-1 text-xs" style={{ color: 'var(--danger)' }}>{err}</p>}
-      <canvas ref={canvasRef} className="h-48 w-full rounded-xl md:h-56" />
-    </div>
-  );
-}
-
-function compileFn(src: string, angle: AngleMode): { fn: (x: number) => number; error?: string } {
-  if (!src.trim()) return { fn: () => 0, error: 'Enter a function of x' };
-  const expr = src.toLowerCase().replace(/\bpi\b/g, 'pi');
-  try {
-    // Substitute x as a number placeholder each call: re-evaluate per sample
-    const test = evaluate(expr.replace(/\bx\b/g, '(1)'), angle);
-    if (typeof test !== 'number') return { fn: () => 0, error: 'Must evaluate to a number' };
-    return {
-      fn: (x: number) => {
-        try {
-          const v = evaluate(expr.replace(/\bx\b/g, `(${x})`), angle);
-          return v;
-        } catch { return NaN; }
-      },
-    };
-  } catch (e) {
-    return { fn: () => 0, error: e instanceof CalcError ? e.message : 'Invalid function' };
-  }
-}
