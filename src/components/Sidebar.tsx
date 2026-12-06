@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Plus, MessageSquare, Calculator, Settings, Trash2, Pencil, Check, X, Snowflake,
+  Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake,
 } from 'lucide-react';
 import type { Conversation, ThemeMode } from '../types';
 import NexusLogo from './NexusLogo';
