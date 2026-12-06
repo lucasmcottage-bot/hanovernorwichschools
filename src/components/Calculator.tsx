@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Delete, History, Trash2, ChevronDown, Sigma, X, Activity,
+  Delete, History, Trash2, Sigma, X, Activity,
 } from 'lucide-react';
 import { evaluate, formatResult, tryEvaluate, CalcError } from '../lib/math';
 import type { AngleMode } from '../types';
