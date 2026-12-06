@@ -439,3 +439,33 @@
 @media (prefers-reduced-motion: reduce) {
   .snowflake, .spook-icon { display: none; }
 }
+
+
+/* Calm workspace transitions and accessible branded loading states. */
+.nexus-view-enter { animation: nexus-view-in 180ms ease-out both; }
+@keyframes nexus-view-in { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.nexus-loading { display:flex; flex-direction:column; align-items:center; gap:12px; color:var(--text); }
+.nexus-loading > span { color:var(--text-secondary); font-size:.8rem; }
+.nexus-loader-mark { position:relative; display:grid; place-items:center; width:88px; height:88px; border-radius:50%; }
+.nexus-loader-mark::before { content:""; position:absolute; inset:0; border:2px solid var(--border); border-top-color:var(--accent); border-right-color:var(--accent); border-radius:50%; animation:nexus-orbit 1.4s linear infinite; }
+.nexus-loader-mark > svg,.nexus-thinking-mark { animation:nexus-breathe 2s ease-in-out infinite; }
+@keyframes nexus-orbit { to { transform:rotate(360deg); } }
+@keyframes nexus-breathe { 0%,100% { opacity:.7; } 50% { opacity:1; } }
+.nexus-loading-track { width:112px; height:3px; border-radius:8px; background:var(--bg-tertiary); overflow:hidden; }
+.nexus-loading-track i { display:block; width:35%; height:100%; background:var(--accent); border-radius:8px; animation:nexus-sweep 1.4s ease-in-out infinite alternate; }
+@keyframes nexus-sweep { from { transform:translateX(0); } to { transform:translateX(185%); } }
+.nexus-thinking-mark { display:inline-flex; align-items:center; }
+.nexus-thinking-dots { display:inline-flex; gap:4px; }
+.nexus-thinking-dots i { width:4px; height:4px; border-radius:50%; background:var(--accent); animation:dotpulse 1.2s ease-in-out infinite; }
+.nexus-thinking-dots i:nth-child(2) { animation-delay:.15s; }
+.nexus-thinking-dots i:nth-child(3) { animation-delay:.3s; }
+.nexus-guide summary { list-style:none; }
+.nexus-guide summary::-webkit-details-marker { display:none; }
+.nexus-chevron { display:inline-block; font-size:1.2rem; line-height:1; transition:transform 160ms ease; color:var(--text-secondary); }
+.nexus-guide[open]>summary .nexus-chevron,.nexus-guide-section[open]>summary .nexus-chevron { transform:rotate(180deg); }
+.nexus-guide-section[open]>div { animation:nexus-view-in 160ms ease-out; }
+.no-animations .nexus-view-enter,.no-animations .nexus-loader-mark::before,.no-animations .nexus-loader-mark>svg,.no-animations .nexus-loading-track i,.no-animations .nexus-thinking-mark,.no-animations .nexus-thinking-dots i,.no-animations .nexus-guide-section>div { animation:none!important; }
+@media (prefers-reduced-motion:reduce) {
+ .nexus-view-enter,.nexus-loader-mark::before,.nexus-loader-mark>svg,.nexus-loading-track i,.nexus-thinking-mark,.nexus-thinking-dots i,.nexus-guide-section>div { animation:none!important; }
+ .nexus-chevron { transition:none!important; }
+}
