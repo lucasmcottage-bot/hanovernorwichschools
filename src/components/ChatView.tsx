@@ -54,7 +54,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const lastMessageContent = messages[messages.length - 1]?.content;
   const attemptedTitle=useRef(new Set<string>());
   useEffect(()=>{
-    if(temporary||streaming||conversation.aiTitle||aiStatus!=='ok'||attemptedTitle.current.has(conversation.id)||!onGenerateTitle)return;
+    if(temporary||streaming||conversation.titlePending||conversation.aiTitle||aiStatus!=='ok'||attemptedTitle.current.has(conversation.id)||!onGenerateTitle)return;
     if(!messages.some(m=>m.role==='assistant'&&m.content.trim()&&!m.error)||!messages.some(m=>m.role==='user'&&m.content.trim()))return;
     attemptedTitle.current.add(conversation.id);
     void onGenerateTitle(conversation.id,messages,conversation.title);
