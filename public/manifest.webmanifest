@@ -2,14 +2,14 @@
   "name": "Nexus AI",
   "short_name": "Nexus",
   "description": "Your personal AI assistant",
-  "start_url": "/hanovernorwichschools/",
-  "scope": "/hanovernorwichschools/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#212121",
   "theme_color": "#10a37f",
   "icons": [
     {
-      "src": "/hanovernorwichschools/nexus-icon.svg",
+      "src": "./nexus-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
