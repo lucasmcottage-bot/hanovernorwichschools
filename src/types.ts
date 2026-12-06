@@ -1,4 +1,4 @@
-export type ThemeMode = 'light' | 'dark' | 'christmas' | 'halloween';
+export type ThemeMode = 'light' | 'dark' | 'christmas' | 'halloween' | 'ocean' | 'rose';
 export type Complexity = 'simple' | 'normal' | 'detailed';
 
 export interface Attachment {
@@ -31,6 +31,13 @@ export interface Conversation {
 export interface Settings {
   theme: ThemeMode;
   complexity: Complexity;
+  fontFamily: 'system' | 'inter' | 'mono';
+  fontSize: 'small' | 'medium' | 'large';
+  boldText: boolean;
+  textColor: string;
+  accentColor: string;
+  animations: boolean;
+  vibration: boolean;
 }
 
 export type AngleMode = 'deg' | 'rad';
