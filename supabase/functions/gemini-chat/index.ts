@@ -256,26 +256,8 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    let allowed: boolean;
-    try {
-      allowed = await checkRateLimit(req);
-    } catch {
-      return new Response(JSON.stringify({
-        error: "The AI service is temporarily unavailable. Please try again shortly.",
-      }), {
-        status: 503,
-        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "60" },
-      });
-    }
-    if (!allowed) {
-      return new Response(JSON.stringify({
-        error: "Usage limit reached. Please wait before sending another message.",
-      }), {
-        status: 429,
-        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "60" },
-      });
-    }
-
+    // Nexus request limits are disabled. Google's own API quota and availability
+    // still apply independently.
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) {
       return new Response(JSON.stringify({
@@ -316,7 +298,9 @@ Deno.serve(async (req: Request) => {
             ? (error as { status: number }).status : 0;
           const message = error instanceof Error ? error.message : "Gemini request failed.";
           const safeMessage = status === 429
-            ? "Gemini usage limit reached. Please try again later."
+            ? "Google's Gemini API quota is currently unavailable for this project. This is separate from Nexus limits."
+            : status === 503
+            ? "Gemini is temporarily busy because of high demand. This is not a Nexus usage limit. Please try again shortly."
             : status === 403
             ? "Gemini rejected this API key or project. Check the key's API access and project settings."
             : "Gemini request failed: " + message.slice(0, 500);
@@ -340,10 +324,11 @@ Deno.serve(async (req: Request) => {
       ? (error as { status: number }).status : 0;
     const message = error instanceof Error ? error.message : "Unexpected server error.";
     return new Response(JSON.stringify({
-      error: status === 429 ? "Gemini usage limit reached. Please try again later." :
+      error: status === 429 ? "Google's Gemini API quota is currently unavailable for this project. This is separate from Nexus limits." :
+        status === 503 ? "Gemini is temporarily busy because of high demand. This is not a Nexus usage limit. Please try again shortly." :
         status === 403 ? "Gemini rejected this API key or project. Check the key's API access and project settings." :
         "Gemini request failed: " + message.slice(0, 500),
-      code: status === 429 ? "QUOTA" : status === 403 ? "FORBIDDEN" : "UPSTREAM_ERROR",
+      code: status === 429 ? "QUOTA" : status === 503 ? "UPSTREAM_BUSY" : status === 403 ? "FORBIDDEN" : "UPSTREAM_ERROR",
     }), {
       status: status === 429 ? 429 : 502,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
