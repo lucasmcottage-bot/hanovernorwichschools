@@ -6,7 +6,6 @@ import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
 import SettingsView from './components/SettingsView';
 import type { Conversation, Message, Settings } from './types';
-import { useLocalState } from './hooks/useLocalState';
 import { loadConversations, loadSettings } from './lib/storage';
 import { isConfigured } from './lib/gemini';
 import { getSessionEmail, authAvailable, signOutEmail } from './lib/auth';
@@ -32,10 +31,8 @@ export default function App() {
   const [view, setView] = useState<View>('chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
-  const [calcSeed, setCalcSeed] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
 
   // Remember how the user entered last time (account or guest)
   const [entry, setEntry] = useState<'account' | 'guest' | null>(() => {
@@ -73,7 +70,6 @@ export default function App() {
   // Download this account's chats and settings from the cloud
   const downloadFromCloud = useCallback(async () => {
     if (!authAvailable()) return;
-    setSyncing(true);
     const remote = await pullSync();
     if (remote) {
       if (remote.settings && typeof remote.settings.theme === 'string') {
@@ -85,7 +81,6 @@ export default function App() {
       }
       markPushed(remote.settings, remote.conversations);
     }
-    setSyncing(false);
   }, []);
 
   // Active conversation: activeId if valid, else newest, else create one
@@ -326,7 +321,7 @@ export default function App() {
 
         <div className="min-h-0 flex-1">
           {view === 'calculator' ? (
-            <Calculator initialExpr={calcSeed} />
+            <Calculator />
           ) : view === 'settings' ? (
             <SettingsView
               settings={settings}
