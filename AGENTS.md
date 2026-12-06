@@ -6,7 +6,7 @@
 - Use Google's official `@google/genai` SDK and the Interactions API (`client.interactions.create`).
 - Check the official Gemini Docs MCP server configured in `.vscode/mcp.json` before changing SDK calls, model names, streaming events, or multimodal input.
 - Keep the model configurable through the Supabase `GEMINI_MODEL` secret. The current default is `gemini-4-hydrogen`.
-- Keep guest requests rate-limited and validate signed-in Supabase user JWTs in the Edge Function. Do not weaken those checks.
+- Keep guest requests rate-limited; signed-in Supabase user JWTs must be validated in the Edge Function. Guest requests use the public Supabase key in both headers.
 
 ## Deployment and checks
 - GitHub Pages is built from the `main` branch with GitHub Actions.
