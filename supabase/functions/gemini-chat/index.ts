@@ -80,7 +80,7 @@ async function checkRateLimit(req: Request): Promise<boolean> {
   // Supabase verifies the JWT before invoking this function (verify_jwt = true).
   // Use a stable authenticated user ID when available; guests are grouped by gateway IP.
   let userId: string | null = null;
-  const bearer = req.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (bearer) {
     try {
       const payload = bearer.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
