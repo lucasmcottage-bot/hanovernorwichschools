@@ -21,6 +21,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.pathname.startsWith(BASE)) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    })));
   }
 });
