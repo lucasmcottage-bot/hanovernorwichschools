@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake,
+  Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
 import type { Conversation, ThemeMode } from '../types';
 import NexusLogo from './NexusLogo';
@@ -8,6 +8,11 @@ import NexusLogo from './NexusLogo';
 interface Props {
   conversations: Conversation[];
   activeId: string | null;
+  folders: string[];
+  onCreateFolder: (name: string) => void;
+  onRemoveFolder: (name: string) => void;
+  onMove: (id: string, folder?: string) => void;
+  onPin: (id: string) => void;
   view: 'chat' | 'calculator' | 'settings';
   theme: ThemeMode;
   onSelect: (id: string) => void;
@@ -19,11 +24,20 @@ interface Props {
 }
 
 export default function Sidebar({
-  conversations, activeId, view, theme,
+  conversations, activeId, view, theme, folders, onCreateFolder, onRemoveFolder, onMove, onPin,
   onSelect, onNewChat, onRename, onDelete, onNavigate, onClose,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const allFolders = Array.from(new Set([...folders, ...conversations.flatMap(c => c.folder ? [c.folder] : [])]));
+  const sorted = [...conversations].sort((a,b) => b.updatedAt - a.updatedAt);
+  const createFolder = () => {
+    const name = window.prompt('Folder name')?.trim().slice(0, 60);
+    if (name) onCreateFolder(name);
+    return name;
+  };
 
   const submitRename = (id: string) => {
     const t = draft.trim();
@@ -43,6 +57,57 @@ export default function Sidebar({
     >
       {icon} {label}
     </button>
+  );
+
+  const renderChat = (c: Conversation) => (
+<li key={c.id}>
+                {editingId === c.id ? (
+                  <div className="flex items-center gap-1 rounded-xl px-2 py-1.5" style={{ background: 'var(--bg-tertiary)' }}>
+                    <input
+                      autoFocus
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') submitRename(c.id);
+                        if (e.key === 'Escape') setEditingId(null);
+                      }}
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                      style={{ color: 'var(--text)' }}
+                    />
+                    <button className="btn-ghost p-1" onClick={() => submitRename(c.id)}><Check size={13} /></button>
+                    <button className="btn-ghost p-1" onClick={() => setEditingId(null)}><X size={13} /></button>
+                  </div>
+                ) : (
+                  <div
+                    className="group flex items-center gap-1 rounded-xl pr-1 transition-colors"
+                    style={activeId === c.id && view === 'chat'
+                      ? { background: 'var(--bg-tertiary)' }
+                      : undefined}
+                  >
+                    <button
+                      onClick={() => { onSelect(c.id); onNavigate('chat'); onClose(); }}
+                      className="min-w-0 flex-1 px-3 py-2 text-left"
+                    >
+                      <div className="truncate text-sm" style={{ color: 'var(--text)' }}>{c.pinned && <Pin size={12} className="mr-1 inline" />}{c.title}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        {new Date(c.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        {' · '}
+                        {c.messages.length} msg{c.messages.length === 1 ? '' : 's'}
+                      </div>
+                    </button>
+                    <div className="flex shrink-0">
+                      <button className="btn-ghost p-1.5" title="Chat options" aria-label="Chat options" aria-expanded={menuId === c.id} onClick={() => setMenuId(menuId === c.id ? null : c.id)}><MoreHorizontal size={16} /></button>
+                    </div>
+                  </div>
+                )}
+                {menuId === c.id && <div className="mb-2 space-y-1 rounded-xl border p-2" style={{background:'var(--surface)'}}>
+                  <button className="btn-ghost w-full justify-start" onClick={() => {onPin(c.id); setMenuId(null);}}><Pin size={14}/>{c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+                  <button className="btn-ghost w-full justify-start" onClick={() => {setEditingId(c.id); setDraft(c.title); setMenuId(null);}}><Pencil size={14}/>Rename</button>
+                  <label className="block px-2 text-xs">Move to folder<select className="input-base mt-1" value={c.folder ?? ''} onChange={e => {onMove(c.id,e.target.value || undefined);setMenuId(null);}}><option value="">No folder</option>{allFolders.map(f => <option key={f} value={f}>{f}</option>)}</select></label>
+                  <button className="btn-ghost w-full justify-start" onClick={() => {const f=createFolder(); if(f){onMove(c.id,f);setMenuId(null);}}}><FolderPlus size={14}/>New folder</button>
+                  <button className="btn-ghost w-full justify-start" style={{color:'var(--danger)'}} onClick={() => {if(window.confirm('Delete this chat?')) onDelete(c.id);setMenuId(null);}}><Trash2 size={14}/>Delete</button>
+                </div>}
+              </li>
   );
 
   return (
@@ -76,71 +141,15 @@ export default function Sidebar({
         <p className="px-2 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
           Conversations
         </p>
-        {conversations.length === 0 ? (
-          <p className="px-2 py-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Your saved chats will appear here.
-          </p>
-        ) : (
-          <ul className="space-y-0.5">
-            {conversations.map((c) => (
-              <li key={c.id}>
-                {editingId === c.id ? (
-                  <div className="flex items-center gap-1 rounded-xl px-2 py-1.5" style={{ background: 'var(--bg-tertiary)' }}>
-                    <input
-                      autoFocus
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') submitRename(c.id);
-                        if (e.key === 'Escape') setEditingId(null);
-                      }}
-                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                      style={{ color: 'var(--text)' }}
-                    />
-                    <button className="btn-ghost p-1" onClick={() => submitRename(c.id)}><Check size={13} /></button>
-                    <button className="btn-ghost p-1" onClick={() => setEditingId(null)}><X size={13} /></button>
-                  </div>
-                ) : (
-                  <div
-                    className="group flex items-center gap-1 rounded-xl pr-1 transition-colors"
-                    style={activeId === c.id && view === 'chat'
-                      ? { background: 'var(--bg-tertiary)' }
-                      : undefined}
-                  >
-                    <button
-                      onClick={() => { onSelect(c.id); onNavigate('chat'); onClose(); }}
-                      className="min-w-0 flex-1 px-3 py-2 text-left"
-                    >
-                      <div className="truncate text-sm" style={{ color: 'var(--text)' }}>{c.title}</div>
-                      <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                        {new Date(c.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                        {' · '}
-                        {c.messages.length} msg{c.messages.length === 1 ? '' : 's'}
-                      </div>
-                    </button>
-                    <div className="flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
-                      <button
-                        className="btn-ghost p-1.5"
-                        title="Rename"
-                        onClick={() => { setEditingId(c.id); setDraft(c.title); }}
-                      >
-                        <Pencil size={13} />
-                      </button>
-                      <button
-                        className="btn-ghost p-1.5"
-                        title="Delete"
-                        onClick={() => onDelete(c.id)}
-                        style={{ color: 'var(--danger)' }}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <button className="btn-ghost mb-2 w-full justify-start" onClick={createFolder}><FolderPlus size={15}/> New folder</button>
+        {sorted.some(c => c.pinned) && <><p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Pinned</p><ul>{sorted.filter(c => c.pinned).map(renderChat)}</ul></>}
+        {allFolders.map(f => <div key={f} className="mb-2">
+          <div className="flex items-center"><button className="btn-ghost min-w-0 flex-1 justify-start" onClick={() => setCollapsed(cs => cs.includes(f) ? cs.filter(x => x !== f) : [...cs,f])}>{collapsed.includes(f) ? <ChevronRight size={13}/> : <ChevronDown size={13}/>}<Folder size={15}/><span className="truncate">{f}</span></button><button className="btn-ghost p-1" title="Remove folder (keep chats)" onClick={() => {if(window.confirm('Remove folder? Chats will be kept.')) onRemoveFolder(f);}}><X size={13}/></button></div>
+          {!collapsed.includes(f) && <ul className="pl-2">{sorted.filter(c => c.folder === f && !c.pinned).map(renderChat)}</ul>}
+        </div>)}
+        <p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Recent chats</p>
+        <ul>{sorted.filter(c => !c.pinned && !c.folder).map(renderChat)}</ul>
+
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
