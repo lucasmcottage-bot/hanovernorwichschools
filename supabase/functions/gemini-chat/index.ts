@@ -288,7 +288,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen";
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1beta" } });
     const responseStream = await ai.interactions.create({
       model,
       input: buildInteractionInput(contents, memory),
