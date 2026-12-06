@@ -36,13 +36,14 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   const messages = conversation.messages;
+  const lastMessageContent = messages[messages.length - 1]?.content;
 
   // Keep the newest text in view on every chunk while following
   useEffect(() => {
     if (followRef.current && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages.length, streaming, messages[messages.length - 1]?.content]);
+  }, [messages.length, streaming, lastMessageContent]);
 
   // Detect user scroll intent (wheel/touch) synchronously so the
   // auto-scroll effect can't cancel or override it
