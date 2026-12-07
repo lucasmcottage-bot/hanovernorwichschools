@@ -53,9 +53,28 @@ export default function App() {
   useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const viewport=window.visualViewport;
-    const update=()=>{document.documentElement.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');document.documentElement.classList.toggle('nexus-keyboard-open',Boolean(viewport&&window.innerHeight-viewport.height>120));};
-    update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update);
-    return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);};
+    let frame=0;
+    const update=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const root=document.documentElement;
+        const focused=document.activeElement;
+        const editing=focused instanceof HTMLElement&&focused.matches('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),[contenteditable=true]');
+        const touch=window.matchMedia('(pointer: coarse)').matches;
+        const keyboard=Boolean(editing&&touch);
+        root.classList.toggle('nexus-keyboard-open',keyboard);
+        root.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');
+        root.style.setProperty('--nexus-viewport-top',Math.round(keyboard?(viewport?.offsetTop??0):0)+'px');
+      });
+    };
+    const focusOut=()=>{update();};
+    update();
+    viewport?.addEventListener('resize',update);
+    viewport?.addEventListener('scroll',update);
+    window.addEventListener('resize',update);
+    document.addEventListener('focusin',update);
+    document.addEventListener('focusout',focusOut);
+    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',focusOut);};
   },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
@@ -410,7 +429,7 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<28?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>75&&Math.abs(t.clientY-a.y)<55)setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<64?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>55&&Math.abs(t.clientY-a.y)<Math.min(80,(t.clientX-a.x)*.8))setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
@@ -465,6 +484,7 @@ export default function App() {
         </div>
       )}
 
+      {phoneLayout&&!sidebarOpen&&!graphFocus&&view==='chat'&&<div className="nexus-swipe-handle" aria-label="Swipe right to open conversation history" onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onPointerDown={e=>{edgeTouch.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const a=edgeTouch.current;if(a&&e.clientX-a.x>40&&Math.abs(e.clientY-a.y)<65){edgeTouch.current=null;setSidebarOpen(true);}}} onPointerUp={()=>{edgeTouch.current=null;}} onPointerCancel={()=>{edgeTouch.current=null;}}/>}
       {/* Main */}
       <main className="scenery-main relative isolate flex min-w-0 flex-1 flex-col">
         <Scenery theme={settings.theme} />
