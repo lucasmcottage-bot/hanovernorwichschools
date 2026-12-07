@@ -310,6 +310,11 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          const stage = (status: "thinking" | "searching") => controller.enqueue(new TextEncoder().encode("data: " + JSON.stringify({status}) + "\n\n"));
+          stage("thinking");
     // Best-effort encyclopedia retrieval; never block normal chat on failure.
     let wikiContext = "";
     let wikiSources: {title:string;url:string}[] = [];
@@ -392,6 +397,7 @@ Deno.serve(async (req: Request) => {
         webStatus = "Live web search is not configured. Do not claim it was performed.";
       } else {
         try {
+          stage("searching");
           const response = await fetch("https://api.langsearch.com/v1/web-search", {
             method:"POST",
             headers:{"Authorization":"Bearer "+langKey,"Content-Type":"application/json"},
@@ -424,7 +430,7 @@ Deno.serve(async (req: Request) => {
         }catch(error){
           console.warn("LangSearch lookup failed",error instanceof Error?error.message:"unknown error");
           webStatus="Live web search failed or returned no usable results. Be explicit about this, and do not claim to have researched the live web.";
-        }
+        } finally { stage("thinking"); }
       }
     }
     const factualResearch = /^(?:who (?:was|is|invented|discovered|founded)|when (?:was|did|were)|where (?:was|is|were)|what (?:year|date|country|city)|history of|tell me about)\b/i.test(question);
@@ -432,6 +438,7 @@ Deno.serve(async (req: Request) => {
       try {
         const url = new URL("https://en.wikipedia.org/w/api.php");
         url.search = new URLSearchParams({action:"query",generator:"search",gsrsearch:question,gsrlimit:"3",prop:"extracts|info",explaintext:"1",exchars:"4000",inprop:"url",format:"json",formatversion:"2"}).toString();
+        stage("searching");
         const res = await fetch(url,{headers:{"User-Agent":"NexusAI/1.0 (https://hanovernorwichschools.vercel.app)"},signal:AbortSignal.timeout(1600)});
         if(res.ok){
           const data = await res.json();
@@ -439,7 +446,7 @@ Deno.serve(async (req: Request) => {
           wikiSources = pages.map((p: {title:string;fullurl:string}) => ({title:p.title,url:p.fullurl}));
           wikiContext = pages.map((p: {title:string;extract:string;fullurl:string}, i: number) => JSON.stringify({id:i+1,title:p.title,extract:p.extract.slice(0,4000)})).join("\n");
         }
-      } catch { /* Continue with ordinary Gemini response. */ }
+      } catch { /* Continue with ordinary Gemini response. */ } finally { stage("thinking"); }
     }
     // Monitoring reads provider usage independently of chat requests.
     const responseStream = await ai.interactions.create({
@@ -454,9 +461,6 @@ Deno.serve(async (req: Request) => {
       store: false,
     });
 
-    const stream = new ReadableStream<Uint8Array>({
-      async start(controller) {
-        try {
           const used = new Set<number>();
           let pending = "";
           // Stream complete words immediately. Hold only unfinished words,

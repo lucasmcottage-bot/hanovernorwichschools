@@ -76,6 +76,7 @@ export async function streamChat(
   onDelta: (text: string) => void,
   signal?: AbortSignal,
   memory?: string,
+  onStatus?: (status: "thinking" | "searching") => void,
 ): Promise<void> {
   if (!isConfigured()) {
     throw new ApiError(
@@ -137,6 +138,7 @@ export async function streamChat(
       if (!payload || payload === '[DONE]') continue;
       try {
         const json = JSON.parse(payload);
+        if (json?.status === "thinking" || json?.status === "searching") onStatus?.(json.status);
         const parts = json?.candidates?.[0]?.content?.parts;
         if (Array.isArray(parts)) {
           for (const p of parts) {

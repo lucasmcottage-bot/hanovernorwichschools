@@ -208,17 +208,18 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       const memory = temporary?'':await buildMemorySummary(allConversations, conversation.id);
       let instructions='';try{instructions=localStorage.getItem('nexus:instructions')||'';}catch{}
       const context=[memory,instructions?'User response preferences: '+instructions:''].filter(Boolean).join('\n\n');
-      setProgress('Waiting for Nexus…');
+      setProgress('Nexus is thinking…');
       await streamChat(
         base,
         complexity,
         (delta) => {
-          setProgress('Writing answer…');
+          setProgress('Nexus is thinking…');
           acc += delta;
           schedulePaint();
         },
         request.signal,
         context || undefined,
+        (status) => { if (!request.signal.aborted) setProgress(status === 'searching' ? 'Searching the web…' : 'Nexus is thinking…'); },
       );
       await drainPaint();
       if (request.signal.aborted) throw new DOMException('Stopped','AbortError');
