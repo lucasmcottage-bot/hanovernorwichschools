@@ -479,6 +479,7 @@ export default function App() {
             <GraphingCalculator phoneLayout={phoneLayout} />
           ) : view === 'settings' ? (
             <SettingsView
+              phoneLayout={phoneLayout}
               settings={settings}
               onChange={updateSettings}
               onClearHistory={clearAllHistory}
