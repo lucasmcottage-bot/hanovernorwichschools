@@ -53,7 +53,7 @@ export default function App() {
   useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const viewport=window.visualViewport;
-    let frame=0;
+    let frame=0,restHeight=0,lastWidth=0;
     const update=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
@@ -61,14 +61,21 @@ export default function App() {
         const shell=document.querySelector<HTMLElement>('.nexus-phone.nexus-chat-view');
         const focused=document.activeElement;
         const editing=Boolean(shell&&focused?.matches('.nexus-composer textarea')&&shell.contains(focused));
-        const height=Math.round(viewport?.height??window.innerHeight);
+        const height=Math.max(1,Math.round(viewport?.height??window.innerHeight));
+        const width=Math.round(viewport?.width??window.innerWidth);
+        if(Math.abs(width-lastWidth)>60){restHeight=height;lastWidth=width;}
+        if(!editing)restHeight=height;
+        const keyboard=editing&&restHeight-height>100;
         root.style.setProperty('--nexus-viewport-height',height+'px');
-        root.style.setProperty('--nexus-chat-page-top',Math.round(viewport?.pageTop??window.scrollY)+'px');
+        // A fixed element's origin is the layout viewport, not the document.
+        // Offset by only the visual viewport's displacement from that origin.
+        root.style.setProperty('--nexus-chat-offset',Math.round(viewport?.offsetTop??0)+'px');
         shell?.classList.toggle('nexus-chat-editing',editing);
+        shell?.classList.toggle('nexus-chat-keyboard',keyboard);
       });
     };
-    update();viewport?.addEventListener('resize',update);viewport?.addEventListener('scroll',update);window.addEventListener('resize',update);window.addEventListener('scroll',update,{passive:true});document.addEventListener('focusin',update);document.addEventListener('focusout',update);
-    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);window.removeEventListener('scroll',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',update);};
+    update();viewport?.addEventListener('resize',update);viewport?.addEventListener('scroll',update);window.addEventListener('resize',update);document.addEventListener('focusin',update);document.addEventListener('focusout',update);
+    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',update);};
   },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
