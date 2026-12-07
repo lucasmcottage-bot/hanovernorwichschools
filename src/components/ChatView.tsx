@@ -46,6 +46,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const [fileError, setFileError] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{const el=scrollRef.current;if(!el)return;let frame=0;const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(document.documentElement.classList.contains('nexus-keyboard-open')&&followRef.current)el.scrollTop=el.scrollHeight;});});observer.observe(el);return()=>{observer.disconnect();cancelAnimationFrame(frame);};},[]);
   const followRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -297,7 +298,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       )}
 
       {/* Messages */}
-      <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6">
+      <div ref={scrollRef} onScroll={onScroll} className="nexus-chat-messages relative min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6">
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-4 text-center">
             <div className="flex justify-center">
