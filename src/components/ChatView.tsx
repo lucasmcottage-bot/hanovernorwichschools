@@ -46,7 +46,6 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const [fileError, setFileError] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(()=>{const el=scrollRef.current;if(!el)return;let frame=0;const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(document.documentElement.classList.contains('nexus-keyboard-open')&&followRef.current)el.scrollTop=el.scrollHeight;});});observer.observe(el);return()=>{observer.disconnect();cancelAnimationFrame(frame);};},[]);
   const followRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
