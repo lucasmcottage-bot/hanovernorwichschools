@@ -5,6 +5,7 @@ import { signInEmail, signUpEmail, deleteAccount, authAvailable } from '../lib/a
 
 interface Props {
   settings: Settings;
+  phoneLayout?: boolean;
   onChange: (patch: Partial<Settings>) => void;
   onClearHistory: () => void;
   oldTitleCount:number;
@@ -181,7 +182,7 @@ const complexities: { id: Complexity; label: string; hint: string }[] = [
   { id: 'detailed', label: 'Detailed', hint: 'In-depth explanations' },
 ];
 
-export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, onSignedIn, onSignOut, onAccountDeleted, oldTitleCount, retitling, titleProgress, onUpdateTitles,onStopTitles }: Props) {
+export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, onSignedIn, onSignOut, onAccountDeleted, oldTitleCount, retitling, titleProgress, onUpdateTitles,onStopTitles,phoneLayout=false }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [formMode, setFormMode] = useState<'signin' | 'signup'>('signin');
@@ -238,7 +239,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             Preferences are saved automatically in your browser.
           </p>
         </header>
-        <details className="card nexus-guide nexus-settings-section">
+        <details className="card nexus-guide nexus-settings-section" open>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Device layout</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Choose the interface that fits your device. Narrow screens always use safe, touch-friendly controls.</p>
           <div className="grid grid-cols-3 gap-2">{([['auto','Automatic'],['phone','Phone / iPhone'],['laptop','Laptop / desktop']] as const).map(([id,label])=><button key={id} aria-pressed={(settings.layout??'auto')===id} className="rounded-xl border px-2 py-3 text-xs font-semibold" style={{borderColor:(settings.layout??'auto')===id?'var(--accent)':'var(--border)',background:(settings.layout??'auto')===id?'var(--bg-tertiary)':'var(--surface)'}} onClick={()=>onChange({layout:id})}>{label}</button>)}</div>
@@ -256,7 +257,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <details className="card nexus-guide nexus-settings-section">
+        <details key={"Account-"+phoneLayout} className="card nexus-guide nexus-settings-section" open={!phoneLayout}>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Account</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4">{!authAvailable() ? (
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -360,7 +361,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <details className="card nexus-guide nexus-settings-section">
+        <details key={"Appearance-"+phoneLayout} className="card nexus-guide nexus-settings-section" open={!phoneLayout}>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Appearance</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((t) => {
@@ -388,7 +389,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <details className="card nexus-guide nexus-settings-section">
+        <details key={"Text and controls-"+phoneLayout} className="card nexus-guide nexus-settings-section" open={!phoneLayout}>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Text and controls</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
@@ -433,7 +434,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <details className="card nexus-guide nexus-settings-section">
+        <details className="card nexus-guide nexus-settings-section" open>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">AI answers</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><div className="space-y-2">
             {complexities.map((c) => {
@@ -466,7 +467,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <details className="card nexus-guide nexus-settings-section">
+        <details key={"Chat history-"+phoneLayout} className="card nexus-guide nexus-settings-section" open={!phoneLayout}>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Chat history</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><div className="mb-4 rounded-xl border p-3" style={{borderColor:'var(--border)'}}><h3 className="text-sm font-semibold">AI chat titles</h3><p className="my-2 text-xs" style={{color:'var(--text-secondary)'}}>{oldTitleCount} older chats eligible for AI summaries. Each uses one AI request.</p><button className="btn-primary text-xs" disabled={retitling||oldTitleCount===0||aiStatus!=='ok'} onClick={onUpdateTitles}>{retitling?'Updating…':'Update old chat titles'}</button>{retitling&&<button className="btn-ghost text-xs" onClick={onStopTitles}>Stop</button>}{titleProgress&&<p className="mt-2 text-xs" role="status">{titleProgress}</p>}</div>
           <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
