@@ -345,27 +345,52 @@ Deno.serve(async (req: Request) => {
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         try {
-          let buffered = "";
+          const used = new Set<number>();
+          let pending = "";
+          // Stream complete words immediately. Hold only unfinished words,
+          // citation markers or Markdown links, never the whole response.
+          const clean = (value: string) => value
+            .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]*wikipedia\.org\/[^\s)]*\)/gi, "$1")
+            .replace(/https?:\/\/[^\s<>]*wikipedia\.org\/[^\s<>]*/gi, "")
+            .replace(/\[\[WIKI:(\d+)\]\]/gi, (_, raw: string) => {
+              const id = Number(raw);
+              if (Number.isInteger(id) && id >= 1 && id <= wikiSources.length) used.add(id);
+              return "";
+            });
+          function flush(final = false) {
+            let end = pending.length;
+            if (!final) {
+              // A whitespace boundary avoids sending half a URL or word.
+              end = Math.max(pending.lastIndexOf(" "), pending.lastIndexOf("\n"), pending.lastIndexOf("\t")) + 1;
+              // A partial bracketed marker/link must stay together across deltas.
+              const open = pending.lastIndexOf("[");
+              const close = pending.lastIndexOf("]");
+              if (open > close) end = Math.min(end, open);
+              const linkStart = pending.lastIndexOf("](");
+              if (linkStart >= 0 && pending.lastIndexOf(")") < linkStart) {
+                const labelStart = pending.lastIndexOf("[", linkStart);
+                end = Math.min(end, Math.max(0, labelStart));
+              }
+              // Keep an incomplete double-bracket marker, including its first bracket.
+              const marker = pending.lastIndexOf("[[");
+              if (marker >= 0 && pending.lastIndexOf("]]") < marker) end = Math.min(end, marker);
+            }
+            if (end <= 0) return;
+            const text = clean(pending.slice(0, end));
+            pending = pending.slice(end);
+            if (text) controller.enqueue(sseText(text));
+          }
           for await (const event of responseStream) {
             if (event.event_type === "step.delta" && event.delta?.type === "text" &&
                 typeof event.delta.text === "string" && event.delta.text) {
-              if (wikiSources.length) buffered += event.delta.text;
+              if (wikiSources.length) { pending += event.delta.text; flush(); }
               else controller.enqueue(sseText(event.delta.text));
             }
           }
           if (wikiSources.length) {
-            const used = new Set<number>();
-            const clean = buffered
-              .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]*wikipedia\.org\/[^\s)]*\)/gi, "$1")
-              .replace(/https?:\/\/[^\s<>]*wikipedia\.org\/[^\s<>]*/gi, "")
-              .replace(/\[\[WIKI:(\d+)\]\]/gi, (_, raw: string) => {
-                const id = Number(raw);
-                if (!Number.isInteger(id) || id < 1 || id > wikiSources.length) return "";
-                used.add(id);
-                return "";
-              }).replace(/[ \t]+([.,;:!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
+            flush(true);
             const links = [...used].map(id => wikiSources[id - 1]).map(p => "- [" + p.title.replace(/[\[\]]/g, "") + "](" + p.url.replace(/\(/g,"%28").replace(/\)/g,"%29") + ")").join("\n");
-            controller.enqueue(sseText(clean + (links ? "\n\n**Wikipedia references**\n" + links : "")));
+            if (links) controller.enqueue(sseText("\n\n**Wikipedia references**\n" + links));
           }
           controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
           controller.close();
