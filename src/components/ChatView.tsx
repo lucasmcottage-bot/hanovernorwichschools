@@ -166,6 +166,41 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
     abortRef.current = new AbortController();
 
     let acc = '';
+    let shown = '';
+    const request = abortRef.current;
+    // Separate network arrival from painting so coalesced SSE chunks
+    // still appear progressively instead of in one React render.
+    let paintTimer: ReturnType<typeof setTimeout> | undefined;
+    let finishPaint: (() => void) | undefined;
+    let networkDone = false;
+    const nextPaint = () => {
+      paintTimer = undefined;
+      if (request.signal.aborted) { finishPaint?.(); return; }
+      const remaining = acc.slice(shown.length);
+      if (remaining) {
+        const words = remaining.match(/\S+\s*|\s+/g) ?? [];
+        const count = Math.max(1, Math.ceil(words.length / 75));
+        shown += words.slice(0, count).join('');
+        patchMessage(assistantId, {content: shown});
+      }
+      if (shown.length < acc.length) paintTimer = setTimeout(nextPaint, 24);
+      else if (networkDone) finishPaint?.();
+    };
+    const schedulePaint = () => {
+      if (paintTimer === undefined && shown.length < acc.length) paintTimer = setTimeout(nextPaint, 0);
+    };
+    const drainPaint = () => new Promise<void>(resolve => {
+      networkDone = true;
+      finishPaint = resolve;
+      if (request.signal.aborted || shown.length >= acc.length) resolve();
+      else schedulePaint();
+    });
+    const cancelPaint = () => {
+      if (paintTimer !== undefined) clearTimeout(paintTimer);
+      paintTimer = undefined;
+      finishPaint?.();
+    };
+    request.signal.addEventListener('abort', cancelPaint, {once:true});
     try {
       const arithmetic=text.replace(/^\/calculate\s+|^calculate\s+/i,'').replace(/\s*=\s*$/,'');
       if(regenerateFrom===undefined&&!atts.length&&/^[\d\s()+*/.^%!-]+$/.test(arithmetic)&&/\d/.test(arithmetic)){
@@ -181,11 +216,13 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
         (delta) => {
           setProgress('Writing answer…');
           acc += delta;
-          patchMessage(assistantId, { content: acc });
+          schedulePaint();
         },
-        abortRef.current.signal,
+        request.signal,
         context || undefined,
       );
+      await drainPaint();
+      if (request.signal.aborted) throw new DOMException('Stopped','AbortError');
       if (!acc) {
         patchMessage(assistantId, { error: 'The AI returned an empty response. Try again.' });
       }
@@ -193,7 +230,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       if (err instanceof ApiError) {
         patchMessage(assistantId, { error: err.message });
       } else if ((err as Error).name === 'AbortError') {
-        if (acc) patchMessage(assistantId, { content: acc });
+        if (shown) patchMessage(assistantId, { content: shown });
         else patchMessage(assistantId, { error: 'Response stopped.' });
       } else {
         patchMessage(assistantId, {
@@ -201,6 +238,8 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
         });
       }
     } finally {
+      cancelPaint();
+      request.signal.removeEventListener('abort', cancelPaint);
       setStreaming(false);
       abortRef.current = null;
     }
