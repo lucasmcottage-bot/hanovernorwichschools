@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Sun, Cloud, CloudRain, CloudSnow, CloudFog, CloudLightning, Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
@@ -149,13 +150,19 @@ export default function Sidebar({
                     </div>
                   </div>
                 )}
-                {menuId === c.id && <div className="nexus-chat-options mb-2 space-y-1 rounded-xl border p-2" style={{background:'var(--surface)'}}>
+                {menuId === c.id && (document.querySelector('.nexus-phone') ? createPortal(<div className="nexus-sheet-layer" role="dialog" aria-label="Chat options"><button className="nexus-sheet-backdrop" aria-label="Close menu" onClick={()=>setMenuId(null)}/><div className="nexus-sheet-panel nexus-sheet-menu space-y-1" style={{background:'var(--surface)'}}>
                   <button className="btn-ghost w-full justify-start" onClick={async()=>{const text=c.messages.map(m=>m.role+": "+m.content).join("\n\n");try{if(navigator.share)await navigator.share({title:c.title,text});else await navigator.clipboard.writeText(text);setMenuId(null);}catch{}}}>Share chat</button><button className="btn-ghost w-full justify-start" onClick={()=>setMenuId(null)}>Close menu</button><button className="btn-ghost w-full justify-start" onClick={() => {onPin(c.id); setMenuId(null);}}><Pin size={14}/>{c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
                   <button className="btn-ghost w-full justify-start" onClick={() => {setEditingId(c.id); setDraft(c.title); setMenuId(null);}}><Pencil size={14}/>Rename</button>
                   <label className="block px-2 text-xs">Move to folder<select className="input-base mt-1" value={c.folder ?? ''} onChange={e => {onMove(c.id,e.target.value || undefined);setMenuId(null);}}><option value="">No folder</option>{allFolders.map(f => <option key={f} value={f}>{f}</option>)}</select></label>
                   <button className="btn-ghost w-full justify-start" onClick={() => {const f=createFolder(); if(f){onMove(c.id,f);setMenuId(null);}}}><FolderPlus size={14}/>New folder</button>
                   <button className="btn-ghost w-full justify-start" style={{color:'var(--danger)'}} onClick={() => {if(window.confirm('Delete this chat?')) onDelete(c.id);setMenuId(null);}}><Trash2 size={14}/>Delete</button>
-                </div>}
+                </div></div>,document.body) : <div className="nexus-chat-options mb-2 space-y-1 rounded-xl border p-2" style={{background:'var(--surface)'}}>
+                  <button className="btn-ghost w-full justify-start" onClick={async()=>{const text=c.messages.map(m=>m.role+": "+m.content).join("\n\n");try{if(navigator.share)await navigator.share({title:c.title,text});else await navigator.clipboard.writeText(text);setMenuId(null);}catch{}}}>Share chat</button><button className="btn-ghost w-full justify-start" onClick={()=>setMenuId(null)}>Close menu</button><button className="btn-ghost w-full justify-start" onClick={() => {onPin(c.id); setMenuId(null);}}><Pin size={14}/>{c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+                  <button className="btn-ghost w-full justify-start" onClick={() => {setEditingId(c.id); setDraft(c.title); setMenuId(null);}}><Pencil size={14}/>Rename</button>
+                  <label className="block px-2 text-xs">Move to folder<select className="input-base mt-1" value={c.folder ?? ''} onChange={e => {onMove(c.id,e.target.value || undefined);setMenuId(null);}}><option value="">No folder</option>{allFolders.map(f => <option key={f} value={f}>{f}</option>)}</select></label>
+                  <button className="btn-ghost w-full justify-start" onClick={() => {const f=createFolder(); if(f){onMove(c.id,f);setMenuId(null);}}}><FolderPlus size={14}/>New folder</button>
+                  <button className="btn-ghost w-full justify-start" style={{color:'var(--danger)'}} onClick={() => {if(window.confirm('Delete this chat?')) onDelete(c.id);setMenuId(null);}}><Trash2 size={14}/>Delete</button>
+                </div>)}
               </li>
   );
 
