@@ -32,7 +32,7 @@ export default function Sidebar({
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const [city, setCity] = useState(() => localStorage.getItem('nexus:weather-city') || 'Hanover, NH');
+  const [city, setCity] = useState(() => {try{return localStorage.getItem('nexus:weather-city') || 'Hanover, NH';}catch{return 'Hanover, NH';}});
   const [weather, setWeather] = useState('Loading weather…');
   const [quota, setQuota] = useState<{dailyUsed:number;dailyLimit:number}|null>(null);
   useEffect(()=>{
@@ -203,7 +203,7 @@ export default function Sidebar({
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
-        <button className="mb-3 flex w-full items-center gap-3 rounded-xl p-2 text-left" style={{background:'var(--bg-tertiary)'}} title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){localStorage.setItem('nexus:weather-city',value);setCity(value);}}}><WeatherIcon size={26} style={{color:weatherCode===0?'#eab308':'var(--accent)'}}/><span className="min-w-0"><span className="block text-sm font-semibold" style={{color:'var(--text)'}}>{weather.split(' · ')[1] || weather}</span><span className="block truncate text-[10px]">{weather.includes(' · ') ? weather.split(' · ').filter((_,i)=>i!==1).join(' · ') : city}</span></span></button>
+        <button className="mb-3 flex w-full items-center gap-3 rounded-xl p-2 text-left" style={{background:'var(--bg-tertiary)'}} title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){try{localStorage.setItem('nexus:weather-city',value);}catch{}setCity(value);}}}><WeatherIcon size={26} style={{color:weatherCode===0?'#eab308':'var(--accent)'}}/><span className="min-w-0"><span className="block text-sm font-semibold" style={{color:'var(--text)'}}>{weather.split(' · ')[1] || weather}</span><span className="block truncate text-[10px]">{weather.includes(' · ') ? weather.split(' · ').filter((_,i)=>i!==1).join(' · ') : city}</span></span></button>
         <div className="mb-3" title="Estimated shared daily Gemini capacity; resets midnight Pacific"><div className="flex justify-between text-[10px]"><span>Shared AI capacity</span><span>{quota ? Number(percent.toFixed(1))+'% left' : 'Loading…'}</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{background:'var(--bg-tertiary)'}}><div className="h-full rounded-full transition-all" style={{width:percent+'%',background:percent<10?'var(--danger)':'var(--accent)'}}/></div><div className="mt-1 text-[9px]">{quota ? remaining+' / '+quota.dailyLimit+' requests left · estimated' : 'Checking shared usage'}</div></div>
         <div className="flex items-baseline gap-2"><span className="text-2xl font-semibold tracking-tight tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true}).split(' ')[0]}</span><span className="text-xs font-medium">{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:true}).split(' ')[1]} · ET</span></div>
         <div className="mt-0.5 text-[11px]">{now.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
