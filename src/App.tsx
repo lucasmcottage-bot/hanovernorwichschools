@@ -33,6 +33,12 @@ export default function App() {
   const [showEntryPassword, setShowEntryPassword] = useState(false);
   const [entryError, setEntryError] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [graphFocus,setGraphFocus]=useState(false);
+  const [split,setSplit]=useState(false);
+  const [sidebarWidth,setSidebarWidth]=useState(()=>{try{return Math.max(200,Math.min(440,Number(localStorage.getItem('nexus:sidebar-width'))||288));}catch{return 288;}});
+  const [workspaceTabs,setWorkspaceTabs]=useState<string[]>([]);
+  const [visitedTools,setVisitedTools]=useState({calculator:false,graphing:location.hash.includes('graph=')});
+  const edgeTouch=useRef<{x:number;y:number}|null>(null);
   const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>(()=>new URLSearchParams(location.hash.slice(1)).has('graph')?'graphing':'chat');
@@ -40,10 +46,14 @@ export default function App() {
   const [smallScreen,setSmallScreen]=useState(()=>window.innerWidth<1024);
   const phoneLayout=settings.layout==='phone'||((settings.layout??'auto')==='auto'&&smallScreen);
   const drawerLayout=phoneLayout||smallScreen;
+  const splitVisible=split&&!drawerLayout&&view==='chat';
+  useEffect(()=>{if(view==='calculator'||view==='graphing')setVisitedTools(v=>v[view]?v:{...v,[view]:true});},[view]);
+  useEffect(()=>{if(view!=='graphing')setGraphFocus(false);},[view]);
+  useEffect(()=>{try{localStorage.setItem('nexus:sidebar-width',String(sidebarWidth));}catch{}},[sidebarWidth]);
   useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const viewport=window.visualViewport;
-    const update=()=>{document.documentElement.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');};
+    const update=()=>{document.documentElement.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');document.documentElement.classList.toggle('nexus-keyboard-open',Boolean(viewport&&window.innerHeight-viewport.height>120));};
     update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update);
     return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);};
   },[]);
@@ -54,9 +64,9 @@ export default function App() {
   const [notesOpen,setNotesOpen]=useState(false);
   const [notes,setNotes]=useState(()=>{try{return localStorage.getItem('nexus:notes')||'';}catch{return '';}});
   useEffect(()=>{try{localStorage.setItem('nexus:notes',notes);}catch{}},[notes]);
-  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
-  const navigate=(v:View)=>{setView(v);setCommandOpen(false);setSidebarOpen(false);};
-  const openChat=(id:string)=>{setTemporary(null);setActiveId(id);navigate('chat');};
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);setGraphFocus(false);setSidebarOpen(false);}if((e.ctrlKey||e.metaKey)&&e.shiftKey&&['1','2','3','4'].includes(e.key)){e.preventDefault();setView((['chat','calculator','graphing','settings'] as View[])[Number(e.key)-1]);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+  const navigate=(v:View)=>{setView(v);if(v==='calculator'||v==='graphing')setVisitedTools(t=>({...t,[v]:true}));setCommandOpen(false);setSidebarOpen(false);setGraphFocus(false);};
+  const openChat=(id:string)=>{setTemporary(null);setActiveId(id);setWorkspaceTabs(t=>t.includes(id)?t:[...t,id].slice(-8));navigate('chat');};
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
@@ -87,7 +97,7 @@ export default function App() {
     const remote = await pullSync();
     if (remote) {
       if (remote.settings && typeof remote.settings.theme === 'string') {
-        setSettings({ ...loadSettings(), ...remote.settings });
+        setSettings({ ...loadSettings(), ...remote.settings, layout:loadSettings().layout });
       }
       if (Array.isArray(remote.conversations) && remote.conversations.length > 0) {
         setConversations(remote.conversations);
@@ -277,6 +287,7 @@ export default function App() {
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
+    if(patch.layout)try{localStorage.setItem('nexus:device-layout',patch.layout);}catch{}
     setSettings((s) => ({ ...s, ...patch }));
   }, []);
 
@@ -316,7 +327,7 @@ export default function App() {
   // Sync to the cloud whenever signed in and data changes
   useEffect(() => {
     if (!accountEmail) return;
-    pushSync(settings, conversations);
+    pushSync({...settings,layout:'auto'}, conversations);
   }, [accountEmail, settings, conversations]);
 
   // Ensure there is always at least one conversation to type into
@@ -396,12 +407,12 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""}`} style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t.clientX<28?{x:t.clientX,y:t.clientY}:null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>75&&Math.abs(t.clientY-a.y)<55)setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
       {/* Desktop sidebar */}
-      <aside className={collapsed||drawerLayout?"hidden":"w-72 shrink-0 border-r"} style={{ borderColor: 'var(--border)' }}>
+      <aside className={collapsed||drawerLayout?"hidden":"relative shrink-0 border-r"} style={{ width:sidebarWidth,borderColor: 'var(--border)' }}>
         <Sidebar
           conversations={conversations}
           activeId={active?.id ?? null}
@@ -419,6 +430,7 @@ export default function App() {
           onNavigate={navigate}
           onClose={() => setSidebarOpen(false)}
         />
+      {!collapsed&&!drawerLayout&&<div className="nexus-sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical" tabIndex={0} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setSidebarWidth(w=>Math.max(200,Math.min(440,w+(e.key==='ArrowRight'?12:-12))));}}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setSidebarWidth(Math.max(200,Math.min(440,e.clientX)));}}/>}
       </aside>
 
       {/* Mobile sidebar drawer */}
@@ -453,7 +465,7 @@ export default function App() {
       {/* Main */}
       <main className="scenery-main relative isolate flex min-w-0 flex-1 flex-col">
         <Scenery theme={settings.theme} />
-        <div className="nexus-workspace-bar flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost nexus-desktop-only" onClick={()=>drawerLayout?setSidebarOpen(v=>!v):setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="nexus-desktop-only opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost nexus-desktop-only" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
+        <div className="nexus-workspace-bar flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost nexus-desktop-only" onClick={()=>drawerLayout?setSidebarOpen(v=>!v):setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="nexus-desktop-only opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost nexus-desktop-only" title="Chat and calculator side by side" onClick={()=>{setSplit(v=>!v);setVisitedTools(t=>({...t,calculator:true}));navigate('chat');}}>{split?'Close split':'Split view'}</button><button className="btn-ghost nexus-desktop-only" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
         {temporary&&view==='chat'&&<div className="px-4 py-2 text-xs opacity-80">Temporary chat · Not saved in Nexus history. Requests still use the AI service. <button className="underline" onClick={()=>setTemporary(null)}>Exit</button></div>}
         {notesOpen&&<aside className="absolute right-3 top-14 z-30 w-80 max-w-[90%] rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}}><div className="mb-2 flex justify-between"><strong>Quick notes</strong><button onClick={()=>setNotesOpen(false)}>Close</button></div><textarea className="input-base min-h-48" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notes saved on this device"/></aside>}
         {commandOpen&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-5 pt-[12vh]" onClick={()=>setCommandOpen(false)}><section role="dialog" aria-label="Search and commands" className="w-full max-w-xl rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}} onClick={e=>e.stopPropagation()}><input autoFocus className="input-base" placeholder="Search chats or tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-3 max-h-[55vh] overflow-auto">{([['chat','Chat'],['calculator','Calculator'],['graphing','Graphing calculator'],['settings','Settings']] as [View,string][]).filter(([,label])=>label.toLowerCase().includes(search.toLowerCase())).map(([v,label])=><button key={v} className="btn-ghost w-full justify-start" onClick={()=>navigate(v)}>{label}</button>)}<button className="btn-ghost w-full justify-start" onClick={()=>{newChat();setCommandOpen(false);}}>New chat</button><p className="px-3 py-2 text-xs opacity-60">{search?'Matching conversations':'Recent conversations'}</p>{conversations.filter(c=>(c.title+' '+c.messages.map(m=>m.content).join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,30).map(c=><button key={c.id} className="btn-ghost w-full justify-start truncate" onClick={()=>openChat(c.id)}>{c.title}</button>)}</div></section></div>}
@@ -470,15 +482,14 @@ export default function App() {
             {settings.theme === 'christmas' && <Snowflake size={13} style={{ color: 'var(--xmas-red)' }} />}
             {settings.theme === 'halloween' && <Ghost size={13} style={{ color: 'var(--accent)' }} />}
           </span>
-          <nav className="ml-auto flex items-center gap-1" aria-label="Quick navigation">{([['chat','Chat'],['calculator','Calc'],['graphing','Graph'],['settings','Settings']] as [View,string][]).map(([v,label])=><button key={v} aria-current={view===v?'page':undefined} className={'nexus-phone-tab '+(view===v?'selected':'')} onClick={()=>navigate(v)}>{label}</button>)}</nav>
+          {view==='graphing'&&<button className="btn-ghost ml-auto" onClick={()=>setGraphFocus(v=>!v)}>Full screen</button>}
         </header>
 
-        <div key={view} className="nexus-view-enter min-h-0 flex-1">
-          {view === 'calculator' ? (
-            <Calculator phoneLayout={phoneLayout} />
-          ) : view === 'graphing' ? (
-            <GraphingCalculator phoneLayout={phoneLayout} />
-          ) : view === 'settings' ? (
+        {!drawerLayout&&<div className="nexus-workspace-tabs">{workspaceTabs.filter(id=>conversations.some(c=>c.id===id)).map(id=><div key={id} className={active?.id===id&&view==='chat'?'selected':''}><button title={conversations.find(c=>c.id===id)?.title} onClick={()=>openChat(id)}>{conversations.find(c=>c.id===id)?.title}</button><button aria-label="Close workspace tab" onClick={()=>setWorkspaceTabs(t=>t.filter(x=>x!==id))}>×</button></div>)}<button onClick={()=>navigate('calculator')}>Calculator</button><button onClick={()=>navigate('graphing')}>Graph</button></div>}
+        <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
+          {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
+          {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphingCalculator phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
+          {view==='settings'||view==='chat'?<div key={view} className="nexus-view-enter min-h-0 flex-1">{view === 'settings' ? (
             <SettingsView
               phoneLayout={phoneLayout}
               settings={settings}
@@ -520,8 +531,10 @@ export default function App() {
             <div className="flex h-full items-center justify-center">
               <div className="nexus-loading" role="status"><div className="nexus-loader-mark"><NexusLogo size={36}/></div><span>Opening chat…</span></div>
             </div>
-          )}
+          )}</div>:null}
         </div>
+        {phoneLayout&&graphFocus&&view==='graphing'&&<button className="nexus-exit-focus" onClick={()=>setGraphFocus(false)}>Exit full screen</button>}
+        <nav className="nexus-bottom-nav" aria-label="Bottom navigation">{([['chat','Chat'],['calculator','Calc'],['graphing','Graph'],['settings','Settings']] as [View,string][]).map(([v,label])=><button key={v} aria-current={view===v?'page':undefined} className={'nexus-phone-tab '+(view===v?'selected':'')} onClick={()=>navigate(v)}><span aria-hidden="true" className="nexus-bottom-icon">{v==='chat'?'◉':v==='calculator'?'▦':v==='graphing'?'⌁':'⚙'}</span>{label}</button>)}</nav>
       </main>
     </div>
   );
