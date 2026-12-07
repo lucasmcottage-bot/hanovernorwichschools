@@ -4,6 +4,7 @@ import type { Message } from '../types';
 import { useSanitizedMarkdown } from '../lib/markdown';
 import {compileGraph} from '../lib/graphEngine';
 import NexusLogo from './NexusLogo';
+import InteractiveLearning,{parseLearning,stripLearning} from './InteractiveLearning';
 
 interface Props {
   message: Message;
@@ -19,7 +20,9 @@ interface Props {
 
 export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback,onEdit,onBranch,onLength,onGraph }: Props) {
   const isUser = message.role === 'user';
-  const html = useSanitizedMarkdown(message.content);
+  const learning = !isUser&&!streaming ? parseLearning(message.content) : null;
+  const displayText = !isUser&&(learning||streaming) ? stripLearning(message.content) : message.content;
+  const html = useSanitizedMarkdown(displayText);
   const artifact = !isUser && !streaming ? message.content.match(/```html\s*\n([\s\S]*?)```/i)?.[1] : undefined;
   const graphExpr=!isUser&&!streaming?message.content.match(/^GRAPH:\s*(.{1,200})$/m)?.[1]:undefined;
   const [reveal,setReveal]=useState<number[]>([]);
@@ -54,7 +57,7 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
         {isUser ? <User size={14} /> : <NexusLogo size={32} />}
       </div>
 
-      <div className={`flex max-w-[85%] flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>
+      <div className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>
         {message.attachments && message.attachments.length > 0 && (
           <div className="flex flex-wrap justify-end gap-2">
             {message.attachments.map((a, i) => (
@@ -84,6 +87,7 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
           )}
         </div>
 
+        {learning&&<InteractiveLearning key={message.id+message.content.length} data={learning}/>}
         {graphExpr&&<InlineGraph expression={graphExpr} onOpen={onGraph}/>}
         {cards?.map(([front,back],i)=><button key={i} className="w-full rounded-xl border bg-[var(--surface)] p-4 text-left text-sm" onClick={()=>setReveal(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i])}><span className="block text-xs opacity-60">Flashcard {i+1} · click to flip</span>{reveal.includes(i)?back:front}</button>)}
         {quiz?.map(([q,a,b,c,correct],i)=><div key={i} className="w-full rounded-xl border bg-[var(--surface)] p-3 text-sm"><strong>{q}</strong>{[a,b,c].map((v,j)=><button key={j} className="btn-ghost block w-full text-left" onClick={()=>setAnswers(old=>({...old,[i]:j+1}))}>{v}{answers[i]===j+1?' · '+(j+1===Number(correct)?'Correct':'Try again'):''}</button>)}</div>)}
