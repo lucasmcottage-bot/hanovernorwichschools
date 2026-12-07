@@ -231,20 +231,21 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
 
   return (
     <div className="h-full overflow-y-auto px-4 py-6 md:px-8">
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="mx-auto max-w-2xl space-y-3">
         <header>
           <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
             Preferences are saved automatically in your browser.
           </p>
         </header>
-        <section className="card">
-          <h2 className="mb-2 text-sm font-semibold">Device layout</h2>
-          <p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Choose the interface that fits your device. Narrow screens always use safe, touch-friendly controls.</p>
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Device layout</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Choose the interface that fits your device. Narrow screens always use safe, touch-friendly controls.</p>
           <div className="grid grid-cols-3 gap-2">{([['auto','Automatic'],['phone','Phone / iPhone'],['laptop','Laptop / desktop']] as const).map(([id,label])=><button key={id} aria-pressed={(settings.layout??'auto')===id} className="rounded-xl border px-2 py-3 text-xs font-semibold" style={{borderColor:(settings.layout??'auto')===id?'var(--accent)':'var(--border)',background:(settings.layout??'auto')===id?'var(--bg-tertiary)':'var(--surface)'}} onClick={()=>onChange({layout:id})}>{label}</button>)}</div>
-        </section>
+          </div>
+        </details>
 
-        <details className="card nexus-guide">
+        <details className="card nexus-guide nexus-settings-section">
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><Info size={17}/><span className="flex-1">Instructions</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4 space-y-2">
             <p className="text-xs" style={{color:'var(--text-secondary)'}}>Choose a section to learn how to use Nexus.</p>
@@ -255,11 +256,9 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
-        <section className="card">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Account
-          </h2>
-          {!authAvailable() ? (
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Account</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4">{!authAvailable() ? (
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
               Accounts are not set up yet — you're using Nexus as a guest.
             </p>
@@ -358,13 +357,12 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               </button>
             </div>
           )}
-        </section>
+          </div>
+        </details>
 
-        <section className="card">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Appearance
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Appearance</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((t) => {
               const active = settings.theme === t.id;
               return (
@@ -387,13 +385,12 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               );
             })}
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section className="card">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Text and controls
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Text and controls</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
               <span className="block font-medium">Font</span>
               <select className="input-base" value={settings.fontFamily} onChange={(e) => onChange({ fontFamily: e.target.value as Settings['fontFamily'] })}>
@@ -433,13 +430,12 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               <input type="checkbox" checked={settings.vibration} onChange={(e) => onChange({ vibration: e.target.checked })} />
             </label>
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section className="card">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            AI answers
-          </h2>
-          <div className="space-y-2">
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">AI answers</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><div className="space-y-2">
             {complexities.map((c) => {
               const active = settings.complexity === c.id;
               return (
@@ -467,13 +463,12 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             {aiStatus === 'no-key' && <><Info size={14} style={{ color: 'var(--danger)' }} /> AI chat needs a Gemini API key — see About below.</>}
             {aiStatus === 'error' && <><Info size={14} style={{ color: 'var(--danger)' }} /> AI chat could not be reached right now.</>}
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section className="card">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Chat history
-          </h2>
-          <div className="mb-4 rounded-xl border p-3" style={{borderColor:'var(--border)'}}><h3 className="text-sm font-semibold">AI chat titles</h3><p className="my-2 text-xs" style={{color:'var(--text-secondary)'}}>{oldTitleCount} older chats eligible for AI summaries. Each uses one AI request.</p><button className="btn-primary text-xs" disabled={retitling||oldTitleCount===0||aiStatus!=='ok'} onClick={onUpdateTitles}>{retitling?'Updating…':'Update old chat titles'}</button>{retitling&&<button className="btn-ghost text-xs" onClick={onStopTitles}>Stop</button>}{titleProgress&&<p className="mt-2 text-xs" role="status">{titleProgress}</p>}</div>
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Chat history</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><div className="mb-4 rounded-xl border p-3" style={{borderColor:'var(--border)'}}><h3 className="text-sm font-semibold">AI chat titles</h3><p className="my-2 text-xs" style={{color:'var(--text-secondary)'}}>{oldTitleCount} older chats eligible for AI summaries. Each uses one AI request.</p><button className="btn-primary text-xs" disabled={retitling||oldTitleCount===0||aiStatus!=='ok'} onClick={onUpdateTitles}>{retitling?'Updating…':'Update old chat titles'}</button>{retitling&&<button className="btn-ghost text-xs" onClick={onStopTitles}>Stop</button>}{titleProgress&&<p className="mt-2 text-xs" role="status">{titleProgress}</p>}</div>
           <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
             Guest conversations are stored in this browser. Signed-in conversations can sync to your account. Clearing them cannot be undone.
           </p>
@@ -498,13 +493,12 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               <Trash2 size={15} /> Clear chat history
             </button>
           )}
-        </section>
+          </div>
+        </details>
 
-        <section className="card">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            <Info size={14} /> About Nexus
-          </h2>
-          <div className="space-y-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <details className="card nexus-guide nexus-settings-section">
+          <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">About Nexus</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
+          <div className="mt-4"><div className="space-y-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
             <p>
               <strong style={{ color: 'var(--text)' }}>Nexus</strong> combines an AI assistant with a fully
               offline scientific calculator: trigonometry, powers, roots, logarithms, factorials, constants, memory keys,
@@ -521,7 +515,8 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             </p>
             <p className="text-xs">Version 1.0 · Built with React, TypeScript & Tailwind CSS</p>
           </div>
-        </section>
+          </div>
+        </details>
       </div>
     </div>
   );
