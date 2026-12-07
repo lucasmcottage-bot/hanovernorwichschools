@@ -64,7 +64,7 @@ export default function App() {
   const [notesOpen,setNotesOpen]=useState(false);
   const [notes,setNotes]=useState(()=>{try{return localStorage.getItem('nexus:notes')||'';}catch{return '';}});
   useEffect(()=>{try{localStorage.setItem('nexus:notes',notes);}catch{}},[notes]);
-  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);setGraphFocus(false);setSidebarOpen(false);}if((e.ctrlKey||e.metaKey)&&e.shiftKey&&['1','2','3','4'].includes(e.key)){e.preventDefault();setView((['chat','calculator','graphing','settings'] as View[])[Number(e.key)-1]);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);setGraphFocus(false);setSidebarOpen(false);}if((e.ctrlKey||e.metaKey)&&e.shiftKey&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();setView((['chat','calculator','graphing','settings'] as View[])[Number(e.code.slice(-1))-1]);setCommandOpen(false);setSidebarOpen(false);setGraphFocus(false);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
   const navigate=(v:View)=>{setView(v);if(v==='calculator'||v==='graphing')setVisitedTools(t=>({...t,[v]:true}));setCommandOpen(false);setSidebarOpen(false);setGraphFocus(false);};
   const openChat=(id:string)=>{setTemporary(null);setActiveId(id);setWorkspaceTabs(t=>t.includes(id)?t:[...t,id].slice(-8));navigate('chat');};
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
@@ -184,11 +184,13 @@ export default function App() {
     setTemporary(null);
     if (!temporary && active && active.messages.length === 0 && view === 'chat') {
       setActiveId(active.id);
+      setWorkspaceTabs(t=>t.includes(active.id)?t:[...t,active.id].slice(-8));
       return;
     }
     const conv = newConversation();
     setConversations((prev) => [conv, ...prev]);
     setActiveId(conv.id);
+    setWorkspaceTabs(t=>[...t,conv.id].slice(-8));
     setView('chat');
   }, [active, view, temporary]);
 
@@ -213,6 +215,7 @@ export default function App() {
   },[]);
   // Title after the third user message, or when leaving a shorter conversation.
   const visibleChatId=mode==='app'&&unlocked&&view==='chat'&&!temporary?active?.id:null;
+  useEffect(()=>{if(visibleChatId)setWorkspaceTabs(t=>t.includes(visibleChatId)?t:[...t,visibleChatId].slice(-8));},[visibleChatId]);
   const previousVisibleChat=useRef<string|null>(null);
   const departedChats=useRef(new Set<string>());
   const attemptedCoverage=useRef(new Set<string>());
@@ -407,13 +410,13 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t.clientX<28?{x:t.clientX,y:t.clientY}:null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>75&&Math.abs(t.clientY-a.y)<55)setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<28?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>75&&Math.abs(t.clientY-a.y)<55)setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
       {/* Desktop sidebar */}
       <aside className={collapsed||drawerLayout?"hidden":"relative shrink-0 border-r"} style={{ width:sidebarWidth,borderColor: 'var(--border)' }}>
-        <Sidebar
+        {!drawerLayout&&!collapsed&&<Sidebar
           conversations={conversations}
           activeId={active?.id ?? null}
           view={view}
@@ -429,7 +432,7 @@ export default function App() {
           onDelete={deleteConversation}
           onNavigate={navigate}
           onClose={() => setSidebarOpen(false)}
-        />
+        />}
       {!collapsed&&!drawerLayout&&<div className="nexus-sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical" tabIndex={0} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setSidebarWidth(w=>Math.max(200,Math.min(440,w+(e.key==='ArrowRight'?12:-12))));}}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setSidebarWidth(Math.max(200,Math.min(440,e.clientX)));}}/>}
       </aside>
 
@@ -485,7 +488,7 @@ export default function App() {
           {view==='graphing'&&<button className="btn-ghost ml-auto" onClick={()=>setGraphFocus(v=>!v)}>Full screen</button>}
         </header>
 
-        {!drawerLayout&&<div className="nexus-workspace-tabs">{workspaceTabs.filter(id=>conversations.some(c=>c.id===id)).map(id=><div key={id} className={active?.id===id&&view==='chat'?'selected':''}><button title={conversations.find(c=>c.id===id)?.title} onClick={()=>openChat(id)}>{conversations.find(c=>c.id===id)?.title}</button><button aria-label="Close workspace tab" onClick={()=>setWorkspaceTabs(t=>t.filter(x=>x!==id))}>×</button></div>)}<button onClick={()=>navigate('calculator')}>Calculator</button><button onClick={()=>navigate('graphing')}>Graph</button></div>}
+        {!drawerLayout&&<div className="nexus-workspace-tabs">{workspaceTabs.filter(id=>conversations.some(c=>c.id===id)).map(id=><div key={id} className={active?.id===id&&view==='chat'?'selected':''}><button title={conversations.find(c=>c.id===id)?.title} onClick={()=>openChat(id)}>{conversations.find(c=>c.id===id)?.title}</button><button aria-label="Close workspace tab" onClick={()=>{const remaining=workspaceTabs.filter(x=>x!==id&&conversations.some(c=>c.id===x));setWorkspaceTabs(remaining);if(active?.id===id){if(remaining.length)openChat(remaining[remaining.length-1]);else navigate('calculator');}}}>×</button></div>)}<button onClick={()=>navigate('calculator')}>Calculator</button><button onClick={()=>navigate('graphing')}>Graph</button></div>}
         <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
           {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
           {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphingCalculator phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
