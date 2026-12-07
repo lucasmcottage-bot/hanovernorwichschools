@@ -567,3 +567,13 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 .nexus-phone .nexus-graph-panel-tools .nexus-graph-body:has(.nexus-graph-ai) { flex:0 1 45%; min-height:150px; }
 .nexus-phone .nexus-graph-panel-tools .nexus-graph-ai { min-height:0; max-height:none; flex:1; border-top:1px solid var(--border); border-right:0; overflow:auto; }
 .nexus-phone .nexus-graph-panel-tools .nexus-graph-body:not(:has(.nexus-graph-ai)) { height:0; }
+
+/* Explicit laptop layout on narrow screens: preserve desktop tools without trapping navigation. */
+.nexus-laptop.nexus-narrow .nexus-workspace-bar { overflow-x:auto; scrollbar-width:none; }
+.nexus-laptop.nexus-narrow .nexus-workspace-bar>button { flex-shrink:0; white-space:nowrap; }
+.nexus-laptop.nexus-narrow .nexus-mobile-drawer aside { background:var(--sidebar); padding-bottom:env(safe-area-inset-bottom,0px); }
+.nexus-laptop.nexus-narrow .nexus-view-enter { min-width:0; overflow:auto; }
+.nexus-laptop.nexus-narrow .nexus-graph { min-width:760px; }
+.nexus-laptop.nexus-narrow .nexus-graph-body { flex-direction:row; }
+.nexus-laptop.nexus-narrow .nexus-graph-expressions { width:290px; flex-shrink:0; max-height:none; border-right:1px solid var(--border); }
+.nexus-laptop.nexus-narrow .nexus-graph-ai { width:280px; flex-shrink:0; }
