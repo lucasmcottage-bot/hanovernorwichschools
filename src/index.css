@@ -664,6 +664,43 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone.nexus-calculator-view .nexus-calc-tools select{padding:2px;font-size:11px}
  .nexus-phone.nexus-calculator-view .nexus-basic-pad{gap:3px;grid-auto-rows:minmax(28px,1fr)}
  .nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:28px;padding:2px;font-size:17px}
- .nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:none}
+ .nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:flex;min-height:30px;padding:4px 8px}
 }
 
+
+/* Mobile calculator: keep every key reachable; scroll only if the available
+   browser viewport cannot fit the controls at a usable size. */
+.nexus-phone.nexus-calculator-view .scenery-main,
+.nexus-phone.nexus-calculator-view .nexus-workspace-content{min-height:0}
+.nexus-phone.nexus-calculator-view .nexus-preserved-tool{min-height:0;overflow:hidden}
+.nexus-phone.nexus-calculator-view .nexus-calculator{height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;gap:6px;padding:6px 8px 10px}
+.nexus-phone.nexus-calculator-view .nexus-calculator>div:first-child{display:none}
+.nexus-phone.nexus-calculator-view .nexus-calculator>div:nth-child(2){flex-shrink:0;gap:4px}
+.nexus-phone.nexus-calculator-view .nexus-calculator>div:nth-child(2) button{min-height:32px;padding:4px 7px}
+.nexus-phone.nexus-calculator-view .nexus-calculator-body{flex:0 0 auto;min-height:auto}
+.nexus-phone.nexus-calculator-view .nexus-calc-main{flex:0 0 auto;min-width:0;gap:5px}
+.nexus-phone.nexus-calculator-view .nexus-calc-display{padding:7px 10px;flex-shrink:0}
+.nexus-phone.nexus-calculator-view .nexus-calc-display>div:first-child{margin-bottom:2px}
+.nexus-phone.nexus-calculator-view .nexus-calc-display>div:last-child{height:18px;margin-top:0}
+.nexus-phone.nexus-calculator-view .nexus-calc-display textarea{font-size:clamp(24px,7vw,32px);line-height:1.15}
+.nexus-phone.nexus-calculator-view .nexus-calc-tools{gap:3px;flex-shrink:0}
+.nexus-phone.nexus-calculator-view .nexus-calc-tools button{min-height:32px;min-width:32px;padding:4px 6px}
+.nexus-phone.nexus-calculator-view .nexus-calc-tools select{min-width:0;max-width:100%;padding:4px;font-size:12px}
+.nexus-phone.nexus-calculator-view .nexus-basic-pad{gap:4px;flex-shrink:0;grid-auto-rows:minmax(40px,auto)}
+.nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:40px;padding:4px 2px;font-size:20px}
+.nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:flex;flex-shrink:0;min-height:34px;margin:0;padding:4px 10px;justify-content:center;align-self:stretch}
+@media(orientation:portrait){
+ .nexus-phone.nexus-calculator-view .nexus-workspace-bar{display:none!important}
+ .nexus-phone.nexus-calculator-view .nexus-calc-backspace{order: -1;align-self:flex-end;margin-bottom:-2px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-display{order:-2}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .nexus-phone.nexus-calculator-view .nexus-calculator{gap:4px;padding:4px 8px 8px}
+ .nexus-phone.nexus-calculator-view .nexus-calculator>div:nth-child(2) button{min-height:26px;padding:2px 5px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-main{grid-template-columns:minmax(125px,1fr) minmax(180px,1.5fr);grid-template-rows:auto auto auto;gap:4px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-display textarea{font-size:24px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-tools button{min-height:28px;min-width:28px;padding:3px}
+ .nexus-phone.nexus-calculator-view .nexus-basic-pad{grid-auto-rows:minmax(30px,auto);gap:3px}
+ .nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:30px;padding:2px;font-size:18px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-backspace{min-height:30px;grid-area:3/1/4/2}
+}
