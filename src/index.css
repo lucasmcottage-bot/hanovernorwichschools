@@ -705,10 +705,11 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone.nexus-calculator-view .nexus-calc-backspace{min-height:30px;grid-area:3/1/4/2}
 }
 
-/* Mobile chat only: remove the root smooth-scroll animation that competes
-   with Safari's native focus scrolling, and keep the flex chain bounded.
-   The account selector and other workspaces retain their current layout. */
+/* Mobile chat: use the browser's normal document flow while editing.
+   The composer stays sticky at the visible viewport bottom. Avoid a fixed
+   application shell, which Safari pans when the focused field opens IME. */
 html:has(.nexus-phone.nexus-chat-view){scroll-behavior:auto!important}
+.nexus-phone.nexus-chat-view{height:var(--nexus-viewport-height,100dvh);min-height:0;max-height:none;position:relative;overflow:hidden}
 .nexus-phone.nexus-chat-view .scenery-main{min-height:0}
 .nexus-phone.nexus-chat-view .nexus-workspace-content{flex:1 1 0;min-height:0}
 .nexus-phone.nexus-chat-view .nexus-workspace-content>.nexus-view-enter{animation:none!important;transform:none!important;min-height:0;display:flex;flex-direction:column;height:auto}
@@ -716,8 +717,10 @@ html:has(.nexus-phone.nexus-chat-view){scroll-behavior:auto!important}
 .nexus-phone.nexus-chat-view .nexus-chat-messages{flex:1 1 0;min-height:0;scroll-behavior:auto;overscroll-behavior-y:contain}
 .nexus-phone.nexus-chat-view .nexus-composer{flex:0 0 auto}
 .nexus-phone.nexus-chat-view .nexus-composer textarea{font-size:max(16px,1rem);line-height:1.4;max-height:88px}
-/* Keep nav in the flex layout when hidden: changing display on focus
-   moves the focused field before Safari finishes opening the keyboard. */
-html:has(.nexus-phone.nexus-chat-view),body:has(.nexus-phone.nexus-chat-view){overflow:hidden;overscroll-behavior:none;scroll-behavior:auto!important}
-.nexus-phone.nexus-chat-view{position:fixed;inset:0 0 auto;max-height:var(--nexus-viewport-height,100dvh)}
 .nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-bottom-nav{visibility:hidden;pointer-events:none}
+/* During typing, position the shell relative to the actual visible screen
+   using page coordinates rather than the layout viewport's fixed origin. */
+.nexus-phone.nexus-chat-view.nexus-chat-editing{position:absolute;top:var(--nexus-chat-page-top,0px);left:0;right:0;height:var(--nexus-viewport-height,100dvh)}
+html:has(.nexus-chat-editing),body:has(.nexus-chat-editing){overflow:hidden;overflow-anchor:none;scroll-behavior:auto!important}
+.nexus-phone.nexus-chat-view.nexus-chat-editing .nexus-bottom-nav{display:none!important}
+.nexus-phone.nexus-chat-view.nexus-chat-editing .nexus-workspace-bar,.nexus-phone.nexus-chat-view.nexus-chat-editing .nexus-phone-header,.nexus-phone.nexus-chat-view.nexus-chat-editing .nexus-chat-toolbar{display:none!important}
