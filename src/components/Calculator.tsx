@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Delete, History, Trash2, Sigma, X, Copy, Undo2, Redo2,
 } from 'lucide-react';
@@ -210,7 +211,7 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
       </div>
 
       <div className="nexus-calculator-body flex min-h-0 flex-1 gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="nexus-calc-main flex min-w-0 flex-1 flex-col gap-3">
           {/* Display */}
           <div
             className="nexus-calc-display rounded-2xl border px-4 py-4 transition-all"
@@ -263,7 +264,7 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
           )}
 
           {/* Memory row */}
-          {showSci && <div className="grid grid-cols-5 gap-1.5">
+          {showSci && <div className="nexus-calc-memory grid grid-cols-5 gap-1.5">
             {memKeys.map((k) => (
               <button
                 key={k.label}
@@ -291,7 +292,7 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
           </div>
           <button
             onClick={backspace}
-            className="mx-auto flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium transition-colors"
+            className="nexus-calc-backspace mx-auto flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium transition-colors"
             style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}
           >
             <Delete size={14} /> Backspace
@@ -299,9 +300,8 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
         </div>
 
         {/* History drawer (desktop side, mobile overlay) */}
-        {showHistory && (
-          <aside
-            className="nexus-calculator-history fixed inset-x-4 bottom-4 top-20 z-30 flex-col rounded-2xl border p-4 md:static md:inset-auto md:flex md:w-64 md:shrink-0"
+        {showHistory && (phoneLayout ? createPortal(<div className="nexus-sheet-layer" role="dialog" aria-label="Calculator history"><button className="nexus-sheet-backdrop" aria-label="Close history" onClick={()=>setShowHistory(false)}/><aside
+            className={phoneLayout?"nexus-sheet-panel":"nexus-calculator-history flex flex-col rounded-2xl border p-4 w-64 shrink-0"}
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow)' }}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -314,7 +314,7 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
                 >
                   <Trash2 size={15} />
                 </button>
-                <button className="btn-ghost p-1.5 nexus-history-close" onClick={() => setShowHistory(false)}>
+                <button className="btn-ghost p-1.5" aria-label="Close history" onClick={() => setShowHistory(false)}>
                   <X size={15} />
                 </button>
               </div>
@@ -336,8 +336,43 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
                 ))}
               </ul>
             )}
-          </aside>
-        )}
+          </aside></div>,document.body) : <aside
+            className={phoneLayout?"nexus-sheet-panel":"nexus-calculator-history flex flex-col rounded-2xl border p-4 w-64 shrink-0"}
+            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow)' }}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold">History</h3>
+              <div className="flex gap-1">
+                <button
+                  className="btn-ghost p-1.5"
+                  title="Clear history"
+                  onClick={() => setHistory([])}
+                >
+                  <Trash2 size={15} />
+                </button>
+                <button className="btn-ghost p-1.5" aria-label="Close history" onClick={() => setShowHistory(false)}>
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+            {history.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>No calculations yet.</p>
+            ) : (
+              <ul className="flex-1 space-y-1 overflow-y-auto">
+                {history.map((h) => (
+                  <li key={h.id}>
+                    <button
+                      onClick={() => { update(h.expr); setShowHistory(false); }}
+                      className="w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-tertiary)]"
+                    >
+                      <div className="truncate text-xs" style={{ color: 'var(--text-secondary)' }}>{h.expr}</div>
+                      <div className="truncate text-sm font-semibold">{h.result}</div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>)}
       </div>
     </div>
   );
