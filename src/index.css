@@ -704,3 +704,21 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:30px;padding:2px;font-size:18px}
  .nexus-phone.nexus-calculator-view .nexus-calc-backspace{min-height:30px;grid-area:3/1/4/2}
 }
+
+/* Mobile chat only: remove the root smooth-scroll animation that competes
+   with Safari's native focus scrolling, and keep the flex chain bounded.
+   The account selector and other workspaces retain their current layout. */
+html:has(.nexus-phone.nexus-chat-view){scroll-behavior:auto!important}
+.nexus-phone.nexus-chat-view .scenery-main{min-height:0}
+.nexus-phone.nexus-chat-view .nexus-workspace-content{flex:1 1 0;min-height:0}
+.nexus-phone.nexus-chat-view .nexus-workspace-content>.nexus-view-enter{animation:none!important;transform:none!important;min-height:0;display:flex;flex-direction:column;height:auto}
+.nexus-phone.nexus-chat-view .nexus-workspace-content>.nexus-view-enter>div{flex:1 1 0;min-height:0;height:auto}
+.nexus-phone.nexus-chat-view .nexus-chat-messages{flex:1 1 0;min-height:0;scroll-behavior:auto;overscroll-behavior-y:contain}
+.nexus-phone.nexus-chat-view .nexus-composer{flex:0 0 auto}
+.nexus-phone.nexus-chat-view .nexus-composer textarea{font-size:max(16px,1rem);line-height:1.4;max-height:88px}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-workspace-bar,
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-bottom-nav{display:none!important}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-chat-toolbar{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-chat-toolbar h2{flex-basis:auto}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-composer{padding:4px 8px 6px}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-composer>div>p:last-child{display:none}
