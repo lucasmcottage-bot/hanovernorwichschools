@@ -497,6 +497,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           </div>
         </details>
 
+        <section className="card"><h2 className="text-sm font-semibold">Reset preferences</h2><p className="my-2 text-xs opacity-70">Restore default appearance and controls. Chats, graphs, history and folders are kept.</p><button className="btn-ghost" onClick={()=>{if(window.confirm("Reset Nexus preferences?"))onChange({layout:"auto",theme:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",complexity:"normal",fontFamily:"system",fontSize:"medium",boldText:false,textColor:"auto",accentColor:"auto",animations:true,vibration:false});}}>Reset to default</button></section>
         <details className="card nexus-guide nexus-settings-section">
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">About Nexus</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
           <div className="mt-4"><div className="space-y-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
