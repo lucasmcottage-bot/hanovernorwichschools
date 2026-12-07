@@ -32,7 +32,6 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   const [input, setInput] = useState(()=>{try{return temporary?'':localStorage.getItem('nexus:draft:'+conversation.id)||'';}catch{return '';}});
   const [notice,setNotice]=useState('');
   const [dragging,setDragging]=useState(false);
-  const [study,setStudy]=useState(false);
   useEffect(()=>{if(!temporary)try{localStorage.setItem('nexus:draft:'+conversation.id,input);}catch{}},[input,conversation.id,temporary]);
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),2400);return()=>clearTimeout(timer);},[notice]);
   useEffect(()=>()=>abortRef.current?.abort(),[]);
@@ -208,7 +207,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       }
       const memory = temporary?'':await buildMemorySummary(allConversations, conversation.id);
       let instructions='';try{instructions=localStorage.getItem('nexus:instructions')||'';}catch{}
-      const context=[memory,instructions?'User response preferences: '+instructions:'',study?'Study mode: explain concepts, offer hints and ask guiding questions rather than immediately giving answers.':''].filter(Boolean).join('\n\n');
+      const context=[memory,instructions?'User response preferences: '+instructions:''].filter(Boolean).join('\n\n');
       setProgress('Waiting for Nexus…');
       await streamChat(
         base,
@@ -304,7 +303,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       {/* Chat toolbar */}
       <div className="nexus-chat-toolbar flex items-center gap-2 border-b px-4 py-2.5 md:px-6" style={{ borderColor: 'var(--border)' }}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{conversation.title}</h2>
-        <button className="btn-ghost text-xs" onClick={()=>setStudy(v=>!v)}>{study?"Study: on":"Study"}</button><button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={shareChat}>Share</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
+        <button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={shareChat}>Share</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
         {messages.length > 0 && (
           <button
             className="btn-ghost text-xs"

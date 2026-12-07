@@ -7,13 +7,14 @@ import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
 import GraphingCalculator from './components/GraphingCalculator';
 import SettingsView from './components/SettingsView';
+import SchoolView from './components/SchoolView';
 import type { Conversation, Message, Settings } from './types';
 import { loadConversations, loadSettings } from './lib/storage';
 import { isConfigured, streamChat } from './lib/gemini';
 import { getSessionEmail, authAvailable, signOutEmail } from './lib/auth';
 import { pushSync, pullSync, markPushed, cancelSync } from './lib/sync';
 
-type View = 'chat' | 'calculator' | 'graphing' | 'settings';
+type View = 'chat' | 'calculator' | 'graphing' | 'settings' | 'school';
 
 function newConversation(): Conversation {
   const now = Date.now();
@@ -492,7 +493,7 @@ export default function App() {
         <div className="nexus-workspace-bar flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-xs"><button className="btn-ghost nexus-desktop-only" onClick={()=>drawerLayout?setSidebarOpen(v=>!v):setCollapsed(v=>!v)} title="Toggle sidebar"><Menu size={16}/></button><button className="btn-ghost" onClick={()=>{setSearch('');setCommandOpen(true);}}>Search or jump to… <kbd className="nexus-desktop-only opacity-60">Ctrl K</kbd></button><button className="btn-ghost ml-auto" onClick={()=>setNotesOpen(v=>!v)}>Notes</button><button className="btn-ghost" onClick={()=>{setTemporary(newConversation());navigate('chat');}}>Temporary chat</button><button className="btn-ghost nexus-desktop-only" title="Chat and calculator side by side" onClick={()=>{setSplit(v=>!v);setVisitedTools(t=>({...t,calculator:true}));navigate('chat');}}>{split?'Close split':'Split view'}</button><button className="btn-ghost nexus-desktop-only" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.().catch(()=>{});}}>Fullscreen</button></div>
         {temporary&&view==='chat'&&<div className="px-4 py-2 text-xs opacity-80">Temporary chat · Not saved in Nexus history. Requests still use the AI service. <button className="underline" onClick={()=>setTemporary(null)}>Exit</button></div>}
         {notesOpen&&<aside className="absolute right-3 top-14 z-30 w-80 max-w-[90%] rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}}><div className="mb-2 flex justify-between"><strong>Quick notes</strong><button onClick={()=>setNotesOpen(false)}>Close</button></div><textarea className="input-base min-h-48" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notes saved on this device"/></aside>}
-        {commandOpen&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-5 pt-[12vh]" onClick={()=>setCommandOpen(false)}><section role="dialog" aria-label="Search and commands" className="w-full max-w-xl rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}} onClick={e=>e.stopPropagation()}><input autoFocus className="input-base" placeholder="Search chats or tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-3 max-h-[55vh] overflow-auto">{([['chat','Chat'],['calculator','Calculator'],['graphing','Graphing calculator'],['settings','Settings']] as [View,string][]).filter(([,label])=>label.toLowerCase().includes(search.toLowerCase())).map(([v,label])=><button key={v} className="btn-ghost w-full justify-start" onClick={()=>navigate(v)}>{label}</button>)}<button className="btn-ghost w-full justify-start" onClick={()=>{newChat();setCommandOpen(false);}}>New chat</button><p className="px-3 py-2 text-xs opacity-60">{search?'Matching conversations':'Recent conversations'}</p>{conversations.filter(c=>(c.title+' '+c.messages.map(m=>m.content).join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,30).map(c=><button key={c.id} className="btn-ghost w-full justify-start truncate" onClick={()=>openChat(c.id)}>{c.title}</button>)}</div></section></div>}
+        {commandOpen&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-5 pt-[12vh]" onClick={()=>setCommandOpen(false)}><section role="dialog" aria-label="Search and commands" className="w-full max-w-xl rounded-2xl border p-4 shadow-xl" style={{background:'var(--surface)'}} onClick={e=>e.stopPropagation()}><input autoFocus className="input-base" placeholder="Search chats or tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-3 max-h-[55vh] overflow-auto">{([['chat','Chat'],['calculator','Calculator'],['graphing','Graphing calculator'],['school','School'],['settings','Settings']] as [View,string][]).filter(([,label])=>label.toLowerCase().includes(search.toLowerCase())).map(([v,label])=><button key={v} className="btn-ghost w-full justify-start" onClick={()=>navigate(v)}>{label}</button>)}<button className="btn-ghost w-full justify-start" onClick={()=>{newChat();setCommandOpen(false);}}>New chat</button><p className="px-3 py-2 text-xs opacity-60">{search?'Matching conversations':'Recent conversations'}</p>{conversations.filter(c=>(c.title+' '+c.messages.map(m=>m.content).join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,30).map(c=><button key={c.id} className="btn-ghost w-full justify-start truncate" onClick={()=>openChat(c.id)}>{c.title}</button>)}</div></section></div>}
         {/* Mobile top bar */}
         <header
           className="nexus-phone-header flex items-center gap-3 border-b px-4 py-2.5"
@@ -513,6 +514,7 @@ export default function App() {
         <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
           {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
           {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphingCalculator phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
+          {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity}/></div>}
           {view==='settings'||view==='chat'?<div key={view} className="nexus-view-enter min-h-0 flex-1">{view === 'settings' ? (
             <SettingsView
               phoneLayout={phoneLayout}
