@@ -53,28 +53,34 @@ export default function App() {
   useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const viewport=window.visualViewport;
-    let frame=0;
+    const root=document.documentElement;
+    let frame=0,settle=0,baseline=0,lastWidth=0;
     const update=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
-        const root=document.documentElement;
+        const height=Math.max(1,Math.round(viewport?.height??window.innerHeight));
+        const width=Math.round(viewport?.width??window.innerWidth);
+        if(Math.abs(width-lastWidth)>60){baseline=height;lastWidth=width;}
         const focused=document.activeElement;
         const editing=focused instanceof HTMLElement&&focused.matches('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),[contenteditable=true]');
-        const touch=window.matchMedia('(pointer: coarse)').matches;
-        const keyboard=Boolean(editing&&touch);
+        if(!editing)baseline=Math.max(height,baseline);
+        const keyboard=window.matchMedia('(pointer: coarse)').matches&&(Boolean(editing)||baseline-height>120);
         root.classList.toggle('nexus-keyboard-open',keyboard);
-        root.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');
-        root.style.setProperty('--nexus-viewport-top',Math.round(keyboard?(viewport?.offsetTop??0):0)+'px');
+        root.style.setProperty('--nexus-viewport-height',height+'px');
+        root.style.setProperty('--nexus-viewport-top','0px');
+        // Never move the app down by visualViewport.offsetTop. Safari may pan
+        // the layout viewport itself on focus; reset that page scroll instead.
+        if(keyboard&&(window.scrollY||window.scrollX))window.scrollTo(0,0);
       });
     };
-    const focusOut=()=>{update();};
+    const focusChange=()=>{update();clearTimeout(settle);settle=window.setTimeout(update,350);};
     update();
     viewport?.addEventListener('resize',update);
     viewport?.addEventListener('scroll',update);
     window.addEventListener('resize',update);
-    document.addEventListener('focusin',update);
-    document.addEventListener('focusout',focusOut);
-    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',focusOut);};
+    document.addEventListener('focusin',focusChange);
+    document.addEventListener('focusout',focusChange);
+    return()=>{cancelAnimationFrame(frame);clearTimeout(settle);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',focusChange);document.removeEventListener('focusout',focusChange);};
   },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
@@ -429,7 +435,7 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<64?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>55&&Math.abs(t.clientY-a.y)<Math.min(80,(t.clientX-a.x)*.8))setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""} ${view==='calculator'?"nexus-calculator-view":""} ${view==='chat'?"nexus-chat-view":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<64?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>55&&Math.abs(t.clientY-a.y)<Math.min(80,(t.clientX-a.x)*.8))setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
