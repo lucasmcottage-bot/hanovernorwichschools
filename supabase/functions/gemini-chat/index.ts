@@ -367,6 +367,22 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
+    // Explicit user requests must not be silently vetoed by the router.
+    const directSearch = /^(?:(?:please|pls|can you|could you|would you|now|just|bro|then)\s+)*(?:search|research|reasearch|google|look up|look (?:it|this|that) up|fact.check|check online|verify)(?:\b|$)/i;
+    const followUp = /^(?:(?:please|pls|can you|could you|would you|now|just|bro|then)\s+)*(?:search|research|reasearch|google|look up|look|fact.check|check|verify)(?:\s+(?:it|this|that|the web|online|up|then|please|pls|now|for me))*[.!?\s]*$/i;
+    const optOut = /\b(?:don't|do not|dont|without|never|no)\s+(?:web\s+)?(?:search|research|google|look up|browse)\b/i;
+    const force = directSearch.test(question.trim()) && !optOut.test(question) && !internalTask;
+    if(optOut.test(question)){webRequested=false;query="";}
+    else if(force){
+      webRequested=true;
+      if(!query || followUp.test(query) || query.trim().toLowerCase()===question.trim().toLowerCase() && followUp.test(question)){
+        if(followUp.test(question)){
+          const previous=contents.slice(0,-1).reverse().find(c=>c.role==="user"&&c.parts.some(p=>typeof p.text==="string"&&p.text.trim()&&!followUp.test(p.text.trim())&&!privatePattern.test(p.text)));
+          query=previous?.parts.filter(p=>typeof p.text==="string"&&!privatePattern.test(p.text)).map(p=>p.text).join(" ").trim()??"";
+        }else query=question.replace(directSearch,"").trim()||question;
+      }
+      if(privatePattern.test(question))query="";
+    }
     if (webRequested) {
       // Never forward attachments, private credentials or obvious personal identifiers.
       const unsafe = /(?:--- Attached file:|-----BEGIN |(?:\b(?:password|secret|api.key|access.token|private.key)\s*[:=])|\bsk-[a-z0-9_-]{12,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{3}-\d{2}-\d{4}\b)/i;
@@ -404,7 +420,7 @@ Deno.serve(async (req: Request) => {
           wikiSources=records.map(({title,url})=>({title,url}));
           wikiContext=records.map((record,index)=>JSON.stringify({id:index+1,title:record.title,extract:record.extract})).join("\n");
           webUsed=true;
-          webStatus="LangSearch live web search returned source excerpts for the requested topic. Use relevant results, cite accurately, and distinguish dated information from current claims. Search snippets may be incomplete; do not claim you visited full pages.";
+          webStatus="LangSearch live web search returned source excerpts for this query: "+JSON.stringify(query)+". Answer the latest user request by researching that topic, not by asking what to search. LangSearch returned real source excerpts. Use relevant results, cite accurately, and distinguish dated information from current claims. Search snippets may be incomplete; do not claim you visited full pages.";
         }catch(error){
           console.warn("LangSearch lookup failed",error instanceof Error?error.message:"unknown error");
           webStatus="Live web search failed or returned no usable results. Be explicit about this, and do not claim to have researched the live web.";
@@ -485,6 +501,7 @@ Deno.serve(async (req: Request) => {
           }
           if (wikiSources.length) {
             flush(true);
+            if(webUsed && !used.size) for(let id=1;id<=wikiSources.length;id++)used.add(id);
             const links = [...used].map(id => wikiSources[id - 1]).map(p => "- [" + p.title.replace(/[\[\]]/g, "") + "](" + p.url.replace(/\(/g,"%28").replace(/\)/g,"%29") + ")").join("\n");
             if (links) controller.enqueue(sseText("\n\n**" + (webUsed ? "Web sources (LangSearch)" : "Wikipedia references") + "**\n" + links));
           }
