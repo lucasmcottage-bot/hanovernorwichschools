@@ -724,3 +724,72 @@ body:has(.nexus-phone.nexus-chat-view) #root{height:100%;overflow:clip}
 .nexus-phone.nexus-chat-view.nexus-chat-keyboard .nexus-phone-header,.nexus-phone.nexus-chat-view.nexus-chat-keyboard .nexus-workspace-bar,.nexus-phone.nexus-chat-view.nexus-chat-keyboard .nexus-bottom-nav{display:none!important}
 .nexus-phone.nexus-chat-view.nexus-chat-keyboard .nexus-composer>div>p:last-child{display:none}
 .nexus-phone.nexus-chat-view.nexus-chat-keyboard .nexus-composer{padding:4px 8px 6px}
+
+
+/* School-only phone layout: one focused tool, one scroll container. */
+.nexus-phone .nexus-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nexus-phone.nexus-school-view .nexus-workspace-bar{display:none!important}
+.nexus-phone.nexus-school-view .nexus-workspace-content{min-height:0;min-width:0}
+.nexus-phone.nexus-school-view .nexus-workspace-content>.nexus-view-enter{min-height:0;min-width:0;overflow:clip;animation:none!important;transform:none!important}
+.nexus-school-mobile{width:100%;max-width:100%;box-sizing:border-box;padding:8px 10px 14px!important;overflow-x:hidden;overscroll-behavior-y:contain}
+.nexus-school-mobile .nexus-school-inner{min-width:0;max-width:100%;margin:0 auto}
+.nexus-school-mobile .nexus-school-inner>*+*{margin-top:8px}
+.nexus-school-mobile .nexus-school-header{min-height:40px;gap:8px}
+.nexus-school-mobile .nexus-school-header h1{font-size:18px;line-height:1.2}
+.nexus-school-mobile .nexus-school-header select{max-width:55%;min-width:0;min-height:40px}
+.nexus-school-mobile input:not([type=checkbox]):not([type=range]):not([type=file]),.nexus-school-mobile select,.nexus-school-mobile textarea{font-size:16px!important;max-width:100%;min-width:0;box-sizing:border-box}
+.nexus-school-mobile .input-base{padding:8px 10px;min-height:42px}
+.nexus-school-mobile textarea.input-base{min-height:84px!important;max-height:160px;resize:vertical}
+.nexus-school-mobile .nexus-school-tool-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:7px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:left;font-size:12px}
+.nexus-school-mobile .nexus-school-tool-toggle small,.nexus-school-mobile .nexus-school-tool-toggle strong{display:block}
+.nexus-school-mobile .nexus-school-tool-toggle small{font-size:10px;opacity:.7}
+.nexus-school-mobile .nexus-school-tool-toggle strong{font-size:14px}
+.nexus-school-mobile .nexus-school-tool-toggle>span:last-child{color:var(--accent);flex-shrink:0}
+.nexus-school-mobile .nexus-school-tool-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.nexus-school-mobile .nexus-school-tool-grid button{min-height:50px;min-width:0;padding:5px 2px;font-size:11px;line-height:1.2}
+.nexus-school-mobile .nexus-school-more summary{min-height:32px;display:flex;align-items:center}
+.nexus-school-mobile .nexus-school-more button{min-height:42px}
+.nexus-school-mobile .nexus-school-workspace{min-width:0;max-width:100%;padding:10px!important;box-sizing:border-box;overflow-wrap:anywhere}
+.nexus-school-mobile .nexus-school-workspace>*+*{margin-top:9px}
+.nexus-school-mobile .nexus-school-tool-heading{display:none}
+.nexus-school-mobile .nexus-school-editor>*+*{margin-top:8px}
+.nexus-school-mobile .nexus-school-editor>label{min-height:42px}
+.nexus-school-mobile .nexus-school-editor .btn-primary{width:100%;min-height:44px}
+.nexus-school-mobile .nexus-school-workspace button,.nexus-school-mobile .nexus-school-workspace summary{touch-action:manipulation}
+.nexus-school-mobile .nexus-school-workspace .btn-ghost{min-height:40px}
+.nexus-school-mobile .nexus-school-output{padding:10px;min-width:0}
+.nexus-school-mobile .nexus-school-results{min-width:0;max-width:100%}
+.nexus-school-mobile .md-content{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.nexus-school-mobile .md-content pre,.nexus-school-mobile .md-content table{max-width:100%;display:block;overflow-x:auto}
+.nexus-school-mobile .md-content img,.nexus-school-mobile svg{max-width:100%}
+.nexus-school-mobile .nexus-school-footnote{display:none}
+.nexus-school-mobile .nexus-school-grade-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.nexus-school-mobile .nexus-school-grade-fields label{font-size:11px;min-width:0}
+.nexus-school-mobile .nexus-school-grade-fields input{width:100%;padding:6px}
+.nexus-school-mobile .nexus-school-planner-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.nexus-school-mobile .nexus-school-planner-fields>input:first-child{grid-column:1/-1}
+.nexus-school-mobile .nexus-school-planner-fields>input[type=date]{width:100%;min-width:0}
+.nexus-school-mobile .nexus-school-planner-fields button{min-height:42px;padding:6px 9px}
+.nexus-school-mobile .nexus-school-geometry>*+*{margin-top:7px}
+.nexus-school-mobile .nexus-school-shape-controls{gap:5px}
+.nexus-school-mobile .nexus-school-shape-controls select{width:100%}
+.nexus-school-mobile .nexus-school-snap{gap:4px}
+.nexus-school-mobile .nexus-school-snap>span{display:none}
+.nexus-school-mobile .nexus-school-snap button{flex:1;min-width:0;min-height:40px;padding:5px 3px;margin-left:0}
+.nexus-school-mobile .nexus-school-geometry-canvas{display:block;width:100%;height:auto;max-height:36dvh}
+.nexus-school-mobile .nexus-school-geometry-tip{display:none}
+.nexus-school-mobile .nexus-school-measurements>*+*{margin-top:7px}
+.nexus-school-mobile .nexus-school-measurements>div,.nexus-school-mobile .nexus-school-coordinates{padding:7px}
+.nexus-school-mobile .nexus-school-measurements .grid,.nexus-school-mobile .nexus-school-coordinates .grid{gap:4px}
+.nexus-school-mobile .nexus-school-measurements .grid>div,.nexus-school-mobile .nexus-school-coordinates .grid>div{padding:5px;min-width:0}
+.nexus-school-mobile .nexus-school-measurements .text-lg{font-size:16px}
+.nexus-school-mobile .nexus-school-results>section{padding:10px}
+.nexus-school-mobile .nexus-school-results>section button{min-height:44px;overflow-wrap:anywhere}
+@media(max-width:350px){.nexus-school-mobile .nexus-school-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nexus-school-mobile .nexus-school-grade-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:600px){
+ .nexus-school-mobile .nexus-school-geometry{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px;align-items:start}
+ .nexus-school-mobile .nexus-school-geometry>*{margin-top:0!important;min-width:0}
+ .nexus-school-mobile .nexus-school-shape-controls,.nexus-school-mobile .nexus-school-snap{grid-column:1/-1}
+ .nexus-school-mobile .nexus-school-geometry-canvas{grid-column:1;grid-row:3/span 2;max-height:none}
+ .nexus-school-mobile .nexus-school-measurements,.nexus-school-mobile .nexus-school-coordinates{grid-column:2}
+}

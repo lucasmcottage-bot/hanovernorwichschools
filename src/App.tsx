@@ -431,7 +431,7 @@ export default function App() {
   const showSpooks = settings.theme === 'halloween';
 
   return (
-    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""} ${view==='calculator'?"nexus-calculator-view":""} ${view==='chat'?"nexus-chat-view":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<64?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>55&&Math.abs(t.clientY-a.y)<Math.min(80,(t.clientX-a.x)*.8))setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
+    <div className={`nexus-app nexus-scenery flex overflow-hidden ${phoneLayout?"nexus-phone":"nexus-laptop"} ${smallScreen?"nexus-narrow":""} ${graphFocus&&phoneLayout?"nexus-graph-focus":""} ${view==='calculator'?"nexus-calculator-view":""} ${view==='chat'?"nexus-chat-view":""} ${view==='school'?"nexus-school-view":""}`} onTouchStart={e=>{const t=e.touches[0];edgeTouch.current=phoneLayout&&view!=='graphing'&&e.touches.length===1&&t&&t.clientX<64?{x:t.clientX,y:t.clientY}:null;}} onTouchCancel={()=>{edgeTouch.current=null;}} onTouchEnd={e=>{const a=edgeTouch.current,t=e.changedTouches[0];edgeTouch.current=null;if(a&&t&&t.clientX-a.x>55&&Math.abs(t.clientY-a.y)<Math.min(80,(t.clientX-a.x)*.8))setSidebarOpen(true);}} style={{ backgroundColor: 'var(--bg)' }}>
       {showSnow && settings.animations && <Snowfall />}
       {showSpooks && settings.animations && <Spookfall />}
 
@@ -514,7 +514,7 @@ export default function App() {
         <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
           {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
           {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphWorkspace phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
-          {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity}/></div>}
+          {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity} phoneLayout={phoneLayout}/></div>}
           {view==='settings'||view==='chat'?<div key={view} className="nexus-view-enter min-h-0 flex-1">{view === 'settings' ? (
             <SettingsView
               phoneLayout={phoneLayout}
@@ -560,7 +560,7 @@ export default function App() {
           )}</div>:null}
         </div>
         {phoneLayout&&graphFocus&&view==='graphing'&&<button className="nexus-exit-focus" onClick={()=>setGraphFocus(false)}>Exit full screen</button>}
-        <nav className="nexus-bottom-nav" aria-label="Bottom navigation">{([['chat','Chat'],['calculator','Calc'],['graphing','Graph'],['settings','Settings']] as [View,string][]).map(([v,label])=><button key={v} aria-current={view===v?'page':undefined} className={'nexus-phone-tab '+(view===v?'selected':'')} onClick={()=>navigate(v)}><span aria-hidden="true" className="nexus-bottom-icon">{v==='chat'?'◉':v==='calculator'?'▦':v==='graphing'?'⌁':'⚙'}</span>{label}</button>)}</nav>
+        <nav className="nexus-bottom-nav" aria-label="Bottom navigation">{([['chat','Chat'],['calculator','Calc'],['graphing','Graph'],['school','School'],['settings','Settings']] as [View,string][]).map(([v,label])=><button key={v} aria-current={view===v?'page':undefined} className={'nexus-phone-tab '+(view===v?'selected':'')} onClick={()=>navigate(v)}><span aria-hidden="true" className="nexus-bottom-icon">{v==='chat'?'◉':v==='calculator'?'▦':v==='graphing'?'⌁':v==='school'?'▤':'⚙'}</span>{label}</button>)}</nav>
       </main>
     </div>
   );
