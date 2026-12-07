@@ -598,7 +598,6 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 .nexus-phone .nexus-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;gap:2px;font-size:11px}
 .nexus-bottom-icon{font-size:19px;line-height:1}
 .nexus-phone .nexus-phone-header{min-height:44px}
-.nexus-keyboard-open .nexus-phone .nexus-bottom-nav{display:none}
 .nexus-phone .nexus-graph-focus .nexus-bottom-nav,.nexus-phone.nexus-graph-focus .nexus-bottom-nav,.nexus-phone.nexus-graph-focus .nexus-workspace-bar,.nexus-phone.nexus-graph-focus .nexus-phone-header{display:none!important}
 .nexus-exit-focus{order:3;flex-shrink:0;padding:10px;min-height:44px;background:var(--surface);border-top:1px solid var(--border);font-size:13px}
 .nexus-drawer-close{display:none}
@@ -624,15 +623,6 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 /* iOS interaction corrections: use an inset gesture strip rather than Safari's reserved edge. */
 .nexus-swipe-handle{position:fixed;left:12px;top:28%;height:44%;width:26px;z-index:25;touch-action:none;user-select:none;-webkit-user-select:none}
 .nexus-swipe-handle::after{content:'';position:absolute;left:0;top:calc(50% - 19px);height:38px;width:3px;border-radius:3px;background:var(--text-secondary);opacity:.3;pointer-events:none}
-.nexus-keyboard-open .nexus-swipe-handle{display:none}
-@media(pointer:coarse){
- html:has(.nexus-app),body:has(.nexus-app){overflow:hidden;overscroll-behavior:none}
- .nexus-app{position:fixed;inset:0 0 auto;height:var(--nexus-viewport-height,100dvh)}
- .nexus-keyboard-open .nexus-app{top:0;padding-top:0;padding-bottom:0}
- .nexus-keyboard-open .nexus-phone .nexus-bottom-nav,.nexus-keyboard-open .nexus-phone .nexus-workspace-bar{display:none!important}
- .nexus-keyboard-open .nexus-composer{flex-shrink:0;padding-bottom:8px}
- .nexus-phone textarea,.nexus-phone input:not([type=range]):not([type=color]){font-size:max(16px,1em)}
-}
 .nexus-sheet-layer{position:fixed;left:0;right:0;top:var(--nexus-viewport-top,0px);height:var(--nexus-viewport-height,100dvh);z-index:9999;display:flex;align-items:flex-end;justify-content:center;isolation:isolate}
 .nexus-sheet-backdrop{position:absolute;inset:0;background:#0007;width:100%;height:100%;border:0}
 .nexus-sheet-panel{position:relative;display:flex;flex-direction:column;width:100%;max-width:640px;max-height:80%;min-height:180px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:22px 22px 0 0;background:var(--surface);padding:20px 16px max(20px,env(safe-area-inset-bottom));box-shadow:0 -12px 50px #0005;animation:nexus-sheet-in .24s ease-out}
@@ -656,18 +646,6 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone .nexus-bottom-nav button{min-height:32px;flex-direction:row}
 }
 
-/* Keep the conversation inside the visible viewport, not Safari's panned layout viewport. */
-.nexus-app .scenery-main,.nexus-app .nexus-workspace-content{min-height:0}
-.nexus-chat-view .nexus-view-enter{animation-fill-mode:backwards}
-@media(pointer:coarse){
- .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-phone-header,
- .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-chat-toolbar{display:none!important}
- .nexus-keyboard-open .nexus-phone .nexus-composer{padding:4px 8px 6px;flex:0 0 auto}
- .nexus-keyboard-open .nexus-phone .nexus-composer>div>p:last-child{display:none}
- .nexus-keyboard-open .nexus-phone .nexus-composer textarea{max-height:72px!important;line-height:1.35}
- .nexus-keyboard-open .nexus-phone .nexus-view-enter{animation:none!important;transform:none!important}
- .nexus-keyboard-open .nexus-phone .nexus-chat-messages{padding:8px 12px;min-height:0;overscroll-behavior:contain}
-}
 @media (orientation:landscape) and (max-height:600px){
  .nexus-phone.nexus-calculator-view .nexus-workspace-bar,.nexus-phone.nexus-calculator-view .nexus-phone-header{display:none!important}
  .nexus-phone.nexus-calculator-view .nexus-bottom-nav{padding:0 4px;gap:0}
@@ -689,15 +667,3 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:none}
 }
 
-/* iOS chat: stable shell, no animated or focus-dependent repositioning. */
-@media(pointer:coarse){
- .nexus-app{position:fixed;inset:auto;top:var(--nexus-viewport-top,0px);left:var(--nexus-viewport-left,0px);width:var(--nexus-viewport-width,100%);height:var(--nexus-viewport-height,100dvh);max-width:none;margin:0;transition:none!important;animation:none!important}
- .nexus-keyboard-open .nexus-app{top:var(--nexus-viewport-top,0px)}
- .nexus-phone.nexus-chat-view .scenery-main,.nexus-phone.nexus-chat-view .nexus-workspace-content,.nexus-phone.nexus-chat-view .nexus-view-enter,.nexus-phone.nexus-chat-view .nexus-chat-messages,.nexus-phone.nexus-chat-view .nexus-composer{transition:none!important;animation:none!important;transform:none!important;scroll-behavior:auto!important}
- .nexus-phone.nexus-chat-view .nexus-workspace-content{flex:1 1 0;min-height:0}
- .nexus-phone.nexus-chat-view .nexus-view-enter{height:100%;min-height:0}
- .nexus-phone.nexus-chat-view .nexus-chat-messages{flex:1 1 0;min-height:0;overflow-anchor:none;-webkit-overflow-scrolling:touch}
- .nexus-phone.nexus-chat-view .nexus-composer{flex-shrink:0}
- .nexus-phone.nexus-chat-view .nexus-composer textarea{font-size:16px!important;line-height:1.35;max-height:72px}
- .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-composer{padding:4px 8px 6px}
-}
