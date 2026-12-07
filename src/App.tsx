@@ -54,33 +54,35 @@ export default function App() {
   useEffect(()=>{
     const viewport=window.visualViewport;
     const root=document.documentElement;
-    let frame=0,settle=0,baseline=0,lastWidth=0;
+    let frame=0;
     const update=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const height=Math.max(1,Math.round(viewport?.height??window.innerHeight));
-        const width=Math.round(viewport?.width??window.innerWidth);
-        if(Math.abs(width-lastWidth)>60){baseline=height;lastWidth=width;}
+        const width=Math.max(1,Math.round(viewport?.width??window.innerWidth));
+        const top=Math.round(viewport?.offsetTop??0);
+        const left=Math.round(viewport?.offsetLeft??0);
         const focused=document.activeElement;
         const editing=focused instanceof HTMLElement&&focused.matches('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),[contenteditable=true]');
-        if(!editing)baseline=Math.max(height,baseline);
-        const keyboard=window.matchMedia('(pointer: coarse)').matches&&(Boolean(editing)||baseline-height>120);
+        const touch=window.matchMedia('(pointer: coarse)').matches;
+        const keyboard=touch&&Boolean(editing);
         root.classList.toggle('nexus-keyboard-open',keyboard);
+        // A fixed-position shell is relative to the layout viewport. Match
+        // the visual viewport once, without forcing Safari to scroll or
+        // changing the shell geometry based on focus.
         root.style.setProperty('--nexus-viewport-height',height+'px');
-        root.style.setProperty('--nexus-viewport-top','0px');
-        // Never move the app down by visualViewport.offsetTop. Safari may pan
-        // the layout viewport itself on focus; reset that page scroll instead.
-        if(keyboard&&(window.scrollY||window.scrollX))window.scrollTo(0,0);
+        root.style.setProperty('--nexus-viewport-width',width+'px');
+        root.style.setProperty('--nexus-viewport-top',top+'px');
+        root.style.setProperty('--nexus-viewport-left',left+'px');
       });
     };
-    const focusChange=()=>{update();clearTimeout(settle);settle=window.setTimeout(update,350);};
     update();
     viewport?.addEventListener('resize',update);
     viewport?.addEventListener('scroll',update);
     window.addEventListener('resize',update);
-    document.addEventListener('focusin',focusChange);
-    document.addEventListener('focusout',focusChange);
-    return()=>{cancelAnimationFrame(frame);clearTimeout(settle);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',focusChange);document.removeEventListener('focusout',focusChange);};
+    document.addEventListener('focusin',update);
+    document.addEventListener('focusout',update);
+    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',update);};
   },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
