@@ -628,7 +628,7 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
 @media(pointer:coarse){
  html:has(.nexus-app),body:has(.nexus-app){overflow:hidden;overscroll-behavior:none}
  .nexus-app{position:fixed;inset:0 0 auto;height:var(--nexus-viewport-height,100dvh)}
- .nexus-keyboard-open .nexus-app{top:var(--nexus-viewport-top,0px);padding-bottom:0}
+ .nexus-keyboard-open .nexus-app{top:0;padding-top:0;padding-bottom:0}
  .nexus-keyboard-open .nexus-phone .nexus-bottom-nav,.nexus-keyboard-open .nexus-phone .nexus-workspace-bar{display:none!important}
  .nexus-keyboard-open .nexus-composer{flex-shrink:0;padding-bottom:8px}
  .nexus-phone textarea,.nexus-phone input:not([type=range]):not([type=color]){font-size:max(16px,1em)}
@@ -654,4 +654,37 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone .nexus-calc-memory{grid-area:5/1/6/3}
  .nexus-phone .nexus-calculator{padding:6px 10px;gap:6px}
  .nexus-phone .nexus-bottom-nav button{min-height:32px;flex-direction:row}
+}
+
+/* Keep the conversation inside the visible viewport, not Safari's panned layout viewport. */
+.nexus-app .scenery-main,.nexus-app .nexus-workspace-content{min-height:0}
+.nexus-chat-view .nexus-view-enter{animation-fill-mode:backwards}
+@media(pointer:coarse){
+ .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-phone-header,
+ .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-chat-toolbar{display:none!important}
+ .nexus-keyboard-open .nexus-phone .nexus-composer{padding:4px 8px 6px;flex:0 0 auto}
+ .nexus-keyboard-open .nexus-phone .nexus-composer>div>p:last-child{display:none}
+ .nexus-keyboard-open .nexus-phone .nexus-composer textarea{max-height:72px!important;line-height:1.35}
+ .nexus-keyboard-open .nexus-phone .nexus-view-enter{animation:none!important;transform:none!important}
+ .nexus-keyboard-open .nexus-phone .nexus-chat-messages{padding:8px 12px;min-height:0;overscroll-behavior:contain}
+}
+@media (orientation:landscape) and (max-height:600px){
+ .nexus-phone.nexus-calculator-view .nexus-workspace-bar,.nexus-phone.nexus-calculator-view .nexus-phone-header{display:none!important}
+ .nexus-phone.nexus-calculator-view .nexus-bottom-nav{padding:0 4px;gap:0}
+ .nexus-phone.nexus-calculator-view .nexus-bottom-nav button{min-height:28px;padding:2px 4px}
+ .nexus-phone.nexus-calculator-view .nexus-bottom-icon{font-size:14px}
+ .nexus-phone.nexus-calculator-view .nexus-calculator{padding:4px 8px;gap:4px;max-width:none;overflow-y:auto}
+ .nexus-phone.nexus-calculator-view .nexus-calculator>div:first-child{display:none}
+ .nexus-phone.nexus-calculator-view .nexus-calculator>div:nth-child(2){gap:3px;flex-shrink:0}
+ .nexus-phone.nexus-calculator-view .nexus-calculator>div:nth-child(2) button{min-height:26px;padding:2px 6px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-main{gap:4px;grid-template-columns:minmax(125px,1fr) minmax(180px,1.5fr)}
+ .nexus-phone.nexus-calculator-view .nexus-calc-display{padding:5px 8px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-display textarea{font-size:24px;line-height:1.1}
+ .nexus-phone.nexus-calculator-view .nexus-calc-display>div:last-child{height:18px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-tools{gap:2px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-tools button{min-width:28px;min-height:28px;padding:3px;font-size:11px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-tools select{padding:2px;font-size:11px}
+ .nexus-phone.nexus-calculator-view .nexus-basic-pad{gap:3px;grid-auto-rows:minmax(28px,1fr)}
+ .nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:28px;padding:2px;font-size:17px}
+ .nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:none}
 }
