@@ -688,3 +688,16 @@ html.dark .scenery-main { background-color: #101010; background-image: none; }
  .nexus-phone.nexus-calculator-view .nexus-basic-pad button{min-height:28px;padding:2px;font-size:17px}
  .nexus-phone.nexus-calculator-view .nexus-calc-backspace{display:none}
 }
+
+/* iOS chat: stable shell, no animated or focus-dependent repositioning. */
+@media(pointer:coarse){
+ .nexus-app{position:fixed;inset:auto;top:var(--nexus-viewport-top,0px);left:var(--nexus-viewport-left,0px);width:var(--nexus-viewport-width,100%);height:var(--nexus-viewport-height,100dvh);max-width:none;margin:0;transition:none!important;animation:none!important}
+ .nexus-keyboard-open .nexus-app{top:var(--nexus-viewport-top,0px)}
+ .nexus-phone.nexus-chat-view .scenery-main,.nexus-phone.nexus-chat-view .nexus-workspace-content,.nexus-phone.nexus-chat-view .nexus-view-enter,.nexus-phone.nexus-chat-view .nexus-chat-messages,.nexus-phone.nexus-chat-view .nexus-composer{transition:none!important;animation:none!important;transform:none!important;scroll-behavior:auto!important}
+ .nexus-phone.nexus-chat-view .nexus-workspace-content{flex:1 1 0;min-height:0}
+ .nexus-phone.nexus-chat-view .nexus-view-enter{height:100%;min-height:0}
+ .nexus-phone.nexus-chat-view .nexus-chat-messages{flex:1 1 0;min-height:0;overflow-anchor:none;-webkit-overflow-scrolling:touch}
+ .nexus-phone.nexus-chat-view .nexus-composer{flex-shrink:0}
+ .nexus-phone.nexus-chat-view .nexus-composer textarea{font-size:16px!important;line-height:1.35;max-height:72px}
+ .nexus-keyboard-open .nexus-phone.nexus-chat-view .nexus-composer{padding:4px 8px 6px}
+}
