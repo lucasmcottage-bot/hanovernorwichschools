@@ -241,7 +241,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
         </header>
         <details className="card nexus-guide nexus-settings-section" open>
           <summary className="flex cursor-pointer items-center gap-2 text-base font-semibold"><span className="flex-1">Device layout</span><span aria-hidden="true" className="nexus-chevron">⌄</span></summary>
-          <div className="mt-4"><p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Choose the interface that fits your device. Narrow screens always use safe, touch-friendly controls.</p>
+          <div className="mt-4"><p className="mb-3 text-xs" style={{color:'var(--text-secondary)'}}>Automatic follows your screen size. Phone and Laptop override it on any device.</p>
           <div className="grid grid-cols-3 gap-2">{([['auto','Automatic'],['phone','Phone / iPhone'],['laptop','Laptop / desktop']] as const).map(([id,label])=><button key={id} aria-pressed={(settings.layout??'auto')===id} className="rounded-xl border px-2 py-3 text-xs font-semibold" style={{borderColor:(settings.layout??'auto')===id?'var(--accent)':'var(--border)',background:(settings.layout??'auto')===id?'var(--bg-tertiary)':'var(--surface)'}} onClick={()=>onChange({layout:id})}>{label}</button>)}</div>
           </div>
         </details>
