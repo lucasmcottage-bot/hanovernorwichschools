@@ -5,7 +5,7 @@ import Sidebar from './components/Sidebar';
 import AccountChooser from './components/AccountChooser';
 import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
-import GraphingCalculator from './components/GraphingCalculator';
+import GraphWorkspace from './components/DesmosPanel';
 import SettingsView from './components/SettingsView';
 import SchoolView from './components/SchoolView';
 import type { Conversation, Message, Settings } from './types';
@@ -513,7 +513,7 @@ export default function App() {
         {!drawerLayout&&<div className="nexus-workspace-tabs">{workspaceTabs.filter(id=>conversations.some(c=>c.id===id)).map(id=><div key={id} className={active?.id===id&&view==='chat'?'selected':''}><button title={conversations.find(c=>c.id===id)?.title} onClick={()=>openChat(id)}>{conversations.find(c=>c.id===id)?.title}</button><button aria-label="Close workspace tab" onClick={()=>{const remaining=workspaceTabs.filter(x=>x!==id&&conversations.some(c=>c.id===x));setWorkspaceTabs(remaining);if(active?.id===id){if(remaining.length)openChat(remaining[remaining.length-1]);else navigate('calculator');}}}>×</button></div>)}<button onClick={()=>navigate('calculator')}>Calculator</button><button onClick={()=>navigate('graphing')}>Graph</button></div>}
         <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
           {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
-          {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphingCalculator phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
+          {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphWorkspace phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
           {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity}/></div>}
           {view==='settings'||view==='chat'?<div key={view} className="nexus-view-enter min-h-0 flex-1">{view === 'settings' ? (
             <SettingsView
