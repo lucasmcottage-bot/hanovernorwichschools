@@ -716,9 +716,8 @@ html:has(.nexus-phone.nexus-chat-view){scroll-behavior:auto!important}
 .nexus-phone.nexus-chat-view .nexus-chat-messages{flex:1 1 0;min-height:0;scroll-behavior:auto;overscroll-behavior-y:contain}
 .nexus-phone.nexus-chat-view .nexus-composer{flex:0 0 auto}
 .nexus-phone.nexus-chat-view .nexus-composer textarea{font-size:max(16px,1rem);line-height:1.4;max-height:88px}
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-workspace-bar,
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-bottom-nav{display:none!important}
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-chat-toolbar{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-chat-toolbar h2{flex-basis:auto}
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-composer{padding:4px 8px 6px}
-.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-composer>div>p:last-child{display:none}
+/* Keep nav in the flex layout when hidden: changing display on focus
+   moves the focused field before Safari finishes opening the keyboard. */
+html:has(.nexus-phone.nexus-chat-view),body:has(.nexus-phone.nexus-chat-view){overflow:hidden;overscroll-behavior:none;scroll-behavior:auto!important}
+.nexus-phone.nexus-chat-view{position:fixed;inset:0 0 auto;max-height:var(--nexus-viewport-height,100dvh)}
+.nexus-phone.nexus-chat-view:has(.nexus-composer textarea:focus) .nexus-bottom-nav{visibility:hidden;pointer-events:none}
