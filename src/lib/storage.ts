@@ -22,11 +22,13 @@ export function saveJSON(key: string, value: unknown): void {
 
 export function loadSettings(): Settings {
   const s = loadJSON<Partial<Settings>>('wc:settings', {});
+  const localLayout=loadJSON<unknown>('nexus:device-layout-json',null);
+  let deviceLayout=localLayout;try{deviceLayout=localStorage.getItem('nexus:device-layout')??s.layout;}catch{}
   return {
     theme: (['light', 'dark', 'christmas', 'halloween', 'ocean', 'rose', 'midnight', 'forest', 'sunset'] as ThemeMode[]).includes(s.theme as ThemeMode)
       ? (s.theme as ThemeMode)
       : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
-    layout: s.layout === 'phone' || s.layout === 'laptop' ? s.layout : 'auto',
+    layout: deviceLayout === 'phone' || deviceLayout === 'laptop' ? deviceLayout : 'auto',
     folders: Array.isArray(s.folders) ? s.folders.filter(f => typeof f === 'string') : [],
     complexity: s.complexity === 'simple' || s.complexity === 'detailed' ? s.complexity : 'normal',
     fontFamily: s.fontFamily === 'inter' || s.fontFamily === 'mono' ? s.fontFamily : 'system',
