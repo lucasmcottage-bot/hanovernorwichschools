@@ -36,6 +36,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
   useEffect(()=>{if(!temporary)try{localStorage.setItem('nexus:draft:'+conversation.id,input);}catch{}},[input,conversation.id,temporary]);
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),2400);return()=>clearTimeout(timer);},[notice]);
   useEffect(()=>()=>abortRef.current?.abort(),[]);
+  const shareChat=async()=>{const text=messages.map(m=>m.role+': '+m.content).join('\n\n');try{if(navigator.share)await navigator.share({title:conversation.title,text});else{await navigator.clipboard.writeText(text);setNotice('Chat copied');}}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setNotice('Sharing unavailable');}};
   const exportChat=()=>{const blob=new Blob([messages.map(m=>'## '+m.role+'\n\n'+m.content).join('\n\n')],{type:'text/markdown'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='nexus-chat.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice('Chat exported');};
   const voice=()=>{const C=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;if(!C){setNotice('Voice input not supported in this browser');return;}try{const recognition=new C();recognition.lang='en-US';recognition.onresult=(e:any)=>setInput(v=>v+(v?' ':'')+e.results[0][0].transcript);recognition.onerror=()=>setNotice('Voice input unavailable');recognition.start();setNotice('Listening…');}catch{setNotice('Voice input unavailable');}};
   const [streaming, setStreaming] = useState(false);
@@ -264,7 +265,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
       {/* Chat toolbar */}
       <div className="nexus-chat-toolbar flex items-center gap-2 border-b px-4 py-2.5 md:px-6" style={{ borderColor: 'var(--border)' }}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{conversation.title}</h2>
-        <button className="btn-ghost text-xs" onClick={()=>setStudy(v=>!v)}>{study?"Study: on":"Study"}</button><button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
+        <button className="btn-ghost text-xs" onClick={()=>setStudy(v=>!v)}>{study?"Study: on":"Study"}</button><button className="btn-ghost text-xs" onClick={exportChat}>Export</button><button className="btn-ghost text-xs" onClick={shareChat}>Share</button><button className="btn-ghost text-xs" onClick={onNewChat}><Plus size={14} /> New chat</button>
         {messages.length > 0 && (
           <button
             className="btn-ghost text-xs"
