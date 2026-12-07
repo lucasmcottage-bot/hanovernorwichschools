@@ -53,36 +53,9 @@ export default function App() {
   useEffect(()=>{const mq=window.matchMedia('(max-width: 1023px)');const change=()=>setSmallScreen(mq.matches);mq.addEventListener('change',change);change();return()=>mq.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const viewport=window.visualViewport;
-    const root=document.documentElement;
-    let frame=0;
-    const update=()=>{
-      cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>{
-        const height=Math.max(1,Math.round(viewport?.height??window.innerHeight));
-        const width=Math.max(1,Math.round(viewport?.width??window.innerWidth));
-        const top=Math.round(viewport?.offsetTop??0);
-        const left=Math.round(viewport?.offsetLeft??0);
-        const focused=document.activeElement;
-        const editing=focused instanceof HTMLElement&&focused.matches('textarea:not([readonly]),input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file]),[contenteditable=true]');
-        const touch=window.matchMedia('(pointer: coarse)').matches;
-        const keyboard=touch&&Boolean(editing);
-        root.classList.toggle('nexus-keyboard-open',keyboard);
-        // A fixed-position shell is relative to the layout viewport. Match
-        // the visual viewport once, without forcing Safari to scroll or
-        // changing the shell geometry based on focus.
-        root.style.setProperty('--nexus-viewport-height',height+'px');
-        root.style.setProperty('--nexus-viewport-width',width+'px');
-        root.style.setProperty('--nexus-viewport-top',top+'px');
-        root.style.setProperty('--nexus-viewport-left',left+'px');
-      });
-    };
-    update();
-    viewport?.addEventListener('resize',update);
-    viewport?.addEventListener('scroll',update);
-    window.addEventListener('resize',update);
-    document.addEventListener('focusin',update);
-    document.addEventListener('focusout',update);
-    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',update);};
+    const update=()=>{document.documentElement.style.setProperty('--nexus-viewport-height',Math.round(viewport?.height??window.innerHeight)+'px');};
+    update();viewport?.addEventListener('resize',update);window.addEventListener('resize',update);
+    return()=>{viewport?.removeEventListener('resize',update);window.removeEventListener('resize',update);};
   },[]);
   const [collapsed,setCollapsed]=useState(false);
   const [commandOpen,setCommandOpen]=useState(false);
