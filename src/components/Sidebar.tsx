@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Sun, Cloud, CloudRain, CloudSnow, CloudFog, CloudLightning, Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
@@ -99,6 +99,10 @@ export default function Sidebar({
     </button>
   );
 
+  const hold=useRef<{timer:ReturnType<typeof setTimeout>;x:number;y:number}|null>(null);
+  const held=useRef(false);
+  const cancelHold=()=>{if(hold.current)clearTimeout(hold.current.timer);hold.current=null;};
+  useEffect(()=>()=>{if(hold.current)clearTimeout(hold.current.timer);},[]);
   const renderChat = (c: Conversation) => (
 <li key={c.id}>
                 {editingId === c.id ? (
@@ -125,7 +129,12 @@ export default function Sidebar({
                       : undefined}
                   >
                     <button
-                      onClick={() => { onSelect(c.id); onNavigate('chat'); onClose(); }}
+                      title={c.messages.find(m=>m.role==='user')?.content.slice(0,180)||c.title}
+                      onContextMenu={e=>{e.preventDefault();setMenuId(c.id);}}
+                      onPointerDown={e=>{held.current=false;if(e.pointerType!=='touch')return;cancelHold();hold.current={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{held.current=true;setMenuId(c.id);},550)};}}
+                      onPointerMove={e=>{if(hold.current&&Math.hypot(e.clientX-hold.current.x,e.clientY-hold.current.y)>10)cancelHold();}}
+                      onPointerUp={cancelHold} onPointerCancel={cancelHold}
+                      onClick={() => { if(held.current){held.current=false;return;}onSelect(c.id); onNavigate('chat'); onClose(); }}
                       className="min-w-0 flex-1 px-3 py-2 text-left"
                     >
                       <div className="truncate text-sm" style={{ color: 'var(--text)' }}>{c.pinned && <Pin size={12} className="mr-1 inline" />}{c.title}</div>
@@ -140,8 +149,8 @@ export default function Sidebar({
                     </div>
                   </div>
                 )}
-                {menuId === c.id && <div className="mb-2 space-y-1 rounded-xl border p-2" style={{background:'var(--surface)'}}>
-                  <button className="btn-ghost w-full justify-start" onClick={() => {onPin(c.id); setMenuId(null);}}><Pin size={14}/>{c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+                {menuId === c.id && <div className="nexus-chat-options mb-2 space-y-1 rounded-xl border p-2" style={{background:'var(--surface)'}}>
+                  <button className="btn-ghost w-full justify-start" onClick={async()=>{const text=c.messages.map(m=>m.role+": "+m.content).join("\n\n");try{if(navigator.share)await navigator.share({title:c.title,text});else await navigator.clipboard.writeText(text);setMenuId(null);}catch{}}}>Share chat</button><button className="btn-ghost w-full justify-start" onClick={()=>setMenuId(null)}>Close menu</button><button className="btn-ghost w-full justify-start" onClick={() => {onPin(c.id); setMenuId(null);}}><Pin size={14}/>{c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
                   <button className="btn-ghost w-full justify-start" onClick={() => {setEditingId(c.id); setDraft(c.title); setMenuId(null);}}><Pencil size={14}/>Rename</button>
                   <label className="block px-2 text-xs">Move to folder<select className="input-base mt-1" value={c.folder ?? ''} onChange={e => {onMove(c.id,e.target.value || undefined);setMenuId(null);}}><option value="">No folder</option>{allFolders.map(f => <option key={f} value={f}>{f}</option>)}</select></label>
                   <button className="btn-ghost w-full justify-start" onClick={() => {const f=createFolder(); if(f){onMove(c.id,f);setMenuId(null);}}}><FolderPlus size={14}/>New folder</button>
@@ -158,7 +167,7 @@ export default function Sidebar({
           <span className="font-display text-base">Nexus</span>
           {theme === 'christmas' && <Snowflake size={14} style={{ color: 'var(--accent)' }} />}
         </div>
-        <button className="btn-ghost p-1.5 lg:hidden" onClick={onClose}><X size={18} /></button>
+        <button className="nexus-drawer-close btn-ghost p-1.5" onClick={onClose}><X size={18} /></button>
       </div>
 
       <div className="px-3 py-2">
