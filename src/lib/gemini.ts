@@ -102,7 +102,7 @@ export async function streamChat(
     );
   }
 
-  const url = `${SUPABASE_URL}/functions/v1/gemini-chat`;
+  const url = '/api/nexus-chat';
   const { data: sessionData } = authClient
     ? await authClient.auth.getSession()
     : { data: { session: null } };
