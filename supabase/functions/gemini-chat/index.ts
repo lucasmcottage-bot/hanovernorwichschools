@@ -6,6 +6,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
 
+function skipSearchRouter(question:string):boolean {
+ const q=question.trim();
+ if(/\b(?:search|research|reasearch|google|look up|check online|verify|latest|current|today|tomorrow|yesterday|recent|news|price|cost|weather|forecast|schedule|release|version|law|regulation|available|sources?|evidence|fact.check|up.to.date)\b/i.test(q))return false;
+ return /^(?:(?:please|can you|could you|would you|pls)\s+)*(?:write|draft|rewrite|rephrase|proofread|translate|summarize|shorten|paraphrase|brainstorm|make (?:me )?(?:flashcards|a quiz|a practice test|a study guide)|create (?:a|an) (?:story|poem|quiz|practice test|study guide)|solve|calculate|simplify|factor|expand|graph|plot)\b/i.test(q)
+ || /^(?:hi|hey|hello|thanks|thank you|ok|okay|yes|no|lol|cool|great|good morning|good night|what's up|how are you|sounds good)[.!?\s]*$/i.test(q);
+}
+
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const MAX_MESSAGES = 40;
 const MAX_PARTS_PER_MESSAGE = 8;
@@ -345,7 +352,7 @@ Deno.serve(async (req: Request) => {
     const internalTask = /^(?:school workspace task|return (?:only |a )?(?:short |concise )?(?:chat )?title|generate (?:a |the )?(?:short |concise )?(?:chat )?title|create a concise, natural chat title|create a (?:two|three)[ -]word title|you are (?:a |the )?(?:title generator|graph assistant))/i.test(question);
     const trivial = /^(?:hi|hey|hello|thanks|thank you|ok|okay|yes|no|lol|cool|great|good morning|good night)[.!?\s]*$/i.test(question);
     const arithmeticOnly = /^[\d\s()+*/.^%=-]+$/.test(question);
-    if (langKey && question && !trivial && !arithmeticOnly && !internalTask && !privatePattern.test(question) && !contents[contents.length-1].parts.some(p=>p.inlineData)) {
+    if (langKey && question && !trivial && !arithmeticOnly && !internalTask && !privatePattern.test(question) && !skipSearchRouter(question) && !contents[contents.length-1].parts.some(p=>p.inlineData)) {
       try {
         const recent = contents.slice(-6).map(m=>({
           role:m.role==="model"?"assistant":"user",

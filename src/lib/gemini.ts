@@ -50,14 +50,15 @@ function toContents(
 }
 
 function boundedContents(history: Message[]) {
-  const all=toContents(history).slice(-40);
+  const all=toContents(history.filter(m=>!m.error).slice(-40));
   const chosen: typeof all=[];
   let budget=9_500_000;
+  const encoder=new TextEncoder();
   for(let i=all.length-1;i>=0;i--){
     const item=all[i];
     const parts=item.parts.map(p=>'text' in p?{text:p.text.slice(0,95000)}:p);
     const next={...item,parts};
-    const length=new TextEncoder().encode(JSON.stringify(next)).length;
+    const length=encoder.encode(JSON.stringify(next)).length;
     if(length>budget){if(i===all.length-1)throw new ApiError('Attachments are too large. Remove an attachment and try again.','TOO_LARGE');break;}
     chosen.unshift(next);budget-=length;
   }

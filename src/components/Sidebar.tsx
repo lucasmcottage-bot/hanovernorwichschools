@@ -30,7 +30,7 @@ export default function Sidebar({
 }: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    const timer = window.setInterval(() => setNow(new Date()), 15000);
     return () => window.clearInterval(timer);
   }, []);
   const [city, setCity] = useState(() => {try{return localStorage.getItem('nexus:weather-city') || 'Hanover, NH';}catch{return 'Hanover, NH';}});
@@ -39,7 +39,7 @@ export default function Sidebar({
   useEffect(()=>{
     let active=true;
     const refresh=async()=>{try{const r=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/gemini-chat',{cache:'no-store'});if(!r.ok)throw Error();const q=await r.json();if(active)setQuota(typeof q.dailyUsed==='number' && q.dailyLimit>0?q:null);}catch{if(active)setQuota(null);}};
-    void refresh();const timer=window.setInterval(refresh,15000);return()=>{active=false;window.clearInterval(timer);};
+    void refresh();const timer=window.setInterval(()=>{if(!document.hidden)void refresh();},60000);return()=>{active=false;window.clearInterval(timer);};
   },[]);
   const remaining=quota?Math.max(0,quota.dailyLimit-quota.dailyUsed):0;
   const percent=quota?remaining/quota.dailyLimit*100:0;
