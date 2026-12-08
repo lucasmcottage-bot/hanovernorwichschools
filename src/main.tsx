@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import {PhoneAvatarUpload} from './components/PhoneAvatarTransfer';
 import './index.css';
 import {applyTheme} from './lib/themes';
 
@@ -25,6 +26,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/^#avatar-upload=[a-f0-9]{64}$/.test(window.location.hash)?<PhoneAvatarUpload token={window.location.hash.slice(15)}/>:<App />}
   </StrictMode>,
 );

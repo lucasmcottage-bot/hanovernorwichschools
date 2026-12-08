@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import {PhoneAvatarTransfer} from './PhoneAvatarTransfer';
 import {prepareAvatar} from '../lib/profileAvatar';
 import { Sun, Moon, Snowflake, Check, Trash2, Info, Loader2, UserRound, LogOut, Gem, Sparkles, Orbit, Trees, CloudLightning } from 'lucide-react';
 import type { Complexity, Settings, ThemeMode } from '../types';
@@ -290,6 +291,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
                 <p className="text-xs opacity-70">Shown beside your messages. Automatically cropped to a square and saved to your account.</p>
                 <input ref={avatarFile} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden" onChange={e=>{const file=e.target.files?.[0];if(file)void changeAvatar(file);}}/>
                 <div className="flex flex-wrap gap-2"><button className="btn-primary" disabled={avatarBusy} onClick={()=>avatarFile.current?.click()}>{avatarBusy?'Saving…':profileAvatar?'Change picture':'Upload picture'}</button>{profileAvatar&&<button className="btn-ghost" disabled={avatarBusy} onClick={()=>void changeAvatar(null)}>Remove</button>}</div>
+                <PhoneAvatarTransfer key={accountEmail} onSave={onProfileAvatarChange}/>
                 {avatarNotice&&<p role="status" className="text-xs">{avatarNotice}</p>}
               </div>
               <div className="flex flex-wrap gap-2">

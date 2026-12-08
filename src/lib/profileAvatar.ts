@@ -4,7 +4,7 @@ export function validAvatar(value:unknown):string|null{
  return typeof value==='string'&&value.length<=180000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:null;
 }
 export async function prepareAvatar(file:File):Promise<string>{
- if(!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(file.type)||file.size>10*1024*1024)throw Error('Choose a JPG, PNG, WebP, GIF or AVIF image under 10 MB.');
+ if(!file.type.startsWith('image/')||file.type==='image/svg+xml'||file.size>10*1024*1024)throw Error('Choose a supported photo under 10 MB.');
  const url=URL.createObjectURL(file);
  try{
   const img=new Image();img.src=url;await img.decode();
