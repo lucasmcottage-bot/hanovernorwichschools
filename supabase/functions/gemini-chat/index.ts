@@ -342,7 +342,7 @@ Deno.serve(async (req: Request) => {
     let query = "";
     let freshness = "noLimit";
     const privatePattern = /(?:--- Attached file:|-----BEGIN |(?:\b(?:password|secret|api.key|access.token|private.key)\s*[:=])|\bsk-[a-z0-9_-]{12,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{3}-\d{2}-\d{4}\b)/i;
-    const internalTask = /^(?:school workspace task|return (?:only |a )?(?:short |concise )?(?:chat )?title|generate (?:a |the )?(?:short |concise )?(?:chat )?title|create a (?:two|three)[ -]word title|you are (?:a |the )?(?:title generator|graph assistant))/i.test(question);
+    const internalTask = /^(?:school workspace task|return (?:only |a )?(?:short |concise )?(?:chat )?title|generate (?:a |the )?(?:short |concise )?(?:chat )?title|create a concise, natural chat title|create a (?:two|three)[ -]word title|you are (?:a |the )?(?:title generator|graph assistant))/i.test(question);
     const trivial = /^(?:hi|hey|hello|thanks|thank you|ok|okay|yes|no|lol|cool|great|good morning|good night)[.!?\s]*$/i.test(question);
     const arithmeticOnly = /^[\d\s()+*/.^%=-]+$/.test(question);
     if (langKey && question && !trivial && !arithmeticOnly && !internalTask && !privatePattern.test(question) && !contents[contents.length-1].parts.some(p=>p.inlineData)) {
@@ -534,8 +534,8 @@ Deno.serve(async (req: Request) => {
             ? "Gemini is temporarily busy because of high demand. This is not a Nexus usage limit. Please try again shortly."
             : status === 403
             ? "Gemini rejected this API key or project. Check the key's API access and project settings."
-            : "Gemini request failed: " + message.slice(0, 500);
-          controller.enqueue(sseText(safeMessage));
+            : "Gemini could not complete this request. Please try again.";
+          controller.enqueue(new TextEncoder().encode('data: '+JSON.stringify({error:safeMessage,code:status===429?'QUOTA':status===503?'UPSTREAM_BUSY':'UPSTREAM_ERROR'})+'\n\n'));
           controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
           controller.close();
         }
@@ -558,7 +558,7 @@ Deno.serve(async (req: Request) => {
       error: status === 429 ? "Google's Gemini API quota is currently unavailable for this project. This is separate from Nexus limits." :
         status === 503 ? "Gemini is temporarily busy because of high demand. This is not a Nexus usage limit. Please try again shortly." :
         status === 403 ? "Gemini rejected this API key or project. Check the key's API access and project settings." :
-        "Gemini request failed: " + message.slice(0, 500),
+        "Gemini could not complete this request. Please try again.",
       code: status === 429 ? "QUOTA" : status === 503 ? "UPSTREAM_BUSY" : status === 403 ? "FORBIDDEN" : "UPSTREAM_ERROR",
     }), {
       status: status === 429 ? 429 : 502,

@@ -25,8 +25,9 @@ async function extractPdf(file: File): Promise<string> {
     const text = content.items
       .map((item) => ('str' in item ? item.str : ''))
       .join(' ');
-    pages.push(`[Page ${i}]\n${text}`);
+    if(text.trim())pages.push(`[Page ${i}]\n${text}`);
   }
+  if(!pages.length)throw new Error('This PDF has no selectable text. Upload screenshots of the pages instead.');
   return pages.join('\n\n');
 }
 

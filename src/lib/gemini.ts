@@ -49,6 +49,21 @@ function toContents(
     });
 }
 
+function boundedContents(history: Message[]) {
+  const all=toContents(history).slice(-40);
+  const chosen: typeof all=[];
+  let budget=9_500_000;
+  for(let i=all.length-1;i>=0;i--){
+    const item=all[i];
+    const parts=item.parts.map(p=>'text' in p?{text:p.text.slice(0,95000)}:p);
+    const next={...item,parts};
+    const length=new TextEncoder().encode(JSON.stringify(next)).length;
+    if(length>budget){if(i===all.length-1)throw new ApiError('Attachments are too large. Remove an attachment and try again.','TOO_LARGE');break;}
+    chosen.unshift(next);budget-=length;
+  }
+  return chosen;
+}
+
 export async function buildMemorySummary(
   allConversations: Conversation[],
   currentConvId: string,
@@ -67,7 +82,7 @@ export async function buildMemorySummary(
       .map((m) => `${m.role === 'user' ? 'User' : 'Nexus'}: ${m.content.slice(0, 300)}`);
     if (texts.length) lines.push(`[${conv.title}]\n${texts.join('\n')}`);
   }
-  return lines.join('\n\n');
+  return lines.join('\n\n').slice(0,5000);
 }
 
 export async function streamChat(
@@ -98,7 +113,7 @@ export async function streamChat(
   const res = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ contents: toContents(history), complexity, memory }),
+    body: JSON.stringify({ contents: boundedContents(history), complexity, memory: memory?.slice(0,6000) }),
     signal,
   });
 
@@ -138,6 +153,7 @@ export async function streamChat(
       if (!payload || payload === '[DONE]') continue;
       try {
         const json = JSON.parse(payload);
+        if(typeof json?.error==='string')throw new ApiError(json.error,typeof json.code==='string'?json.code:'UPSTREAM_ERROR');
         if (json?.status === "thinking" || json?.status === "searching") onStatus?.(json.status);
         const parts = json?.candidates?.[0]?.content?.parts;
         if (Array.isArray(parts)) {
