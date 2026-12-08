@@ -89,14 +89,15 @@ export default function Sidebar({
   const navItem = (v: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school', icon: React.ReactNode, label: string) => (
     <button
       onClick={() => { onNavigate(v); onClose(); }}
-      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+      title={label} aria-label={label} aria-current={view===v?'page':undefined}
+      className="nexus-sidebar-tool flex min-w-0 items-center justify-center rounded-xl transition-colors"
       style={view === v
         ? { background: 'var(--bg-tertiary)', color: 'var(--text)' }
         : { color: 'var(--text-secondary)' }}
       onMouseEnter={(e) => { if (view !== v) e.currentTarget.style.background = 'var(--bg-tertiary)'; }}
       onMouseLeave={(e) => { if (view !== v) e.currentTarget.style.background = 'transparent'; }}
     >
-      {icon} {label}
+      {icon}
     </button>
   );
 
@@ -139,11 +140,7 @@ export default function Sidebar({
                       className="min-w-0 flex-1 px-3 py-2 text-left"
                     >
                       <div className="truncate text-sm" style={{ color: 'var(--text)' }}>{c.pinned && <Pin size={12} className="mr-1 inline" />}{c.title}</div>
-                      <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                        {new Date(c.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                        {' · '}
-                        {c.messages.length} msg{c.messages.length === 1 ? '' : 's'}
-                      </div>
+
                     </button>
                     <div className="flex shrink-0">
                       <button className="btn-ghost p-1.5" title="Chat options" aria-label="Chat options" aria-expanded={menuId === c.id} onClick={() => setMenuId(menuId === c.id ? null : c.id)}><MoreHorizontal size={16} /></button>
@@ -187,7 +184,7 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav className="space-y-0.5 px-3 py-2">
+      <nav aria-label="Workspace tools" className="nexus-sidebar-tools grid grid-cols-5 gap-1 px-3 py-2">
         {navItem('chat', <MessageSquare size={16} />, 'Chat')}
         {navItem('calculator', <CalculatorIcon />, 'Calculator')}
         {navItem('graphing', <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18M5 16l5-7 4 4 7-9"/></svg>, 'Graphing Calculator')}
@@ -196,25 +193,21 @@ export default function Sidebar({
       </nav>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        <p className="px-2 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-          Conversations
-        </p>
-        <button className="btn-ghost mb-2 w-full justify-start" onClick={createFolder}><FolderPlus size={15}/> New folder</button>
+        <div className="flex items-center justify-between px-2 pb-1"><p className="text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Chats</p><button className="btn-ghost p-1.5" title="New folder" aria-label="New folder" onClick={createFolder}><FolderPlus size={17}/></button></div>
         {sorted.some(c => c.pinned) && <><p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Pinned</p><ul>{sorted.filter(c => c.pinned).map(renderChat)}</ul></>}
         {allFolders.map(f => <div key={f} className="mb-2">
           <div className="flex items-center"><button className="btn-ghost min-w-0 flex-1 justify-start" onClick={() => setCollapsed(cs => cs.includes(f) ? cs.filter(x => x !== f) : [...cs,f])}>{collapsed.includes(f) ? <ChevronRight size={13}/> : <ChevronDown size={13}/>}<Folder size={15}/><span className="truncate">{f}</span></button><button className="btn-ghost p-1" title="Remove folder (keep chats)" onClick={() => {if(window.confirm('Remove folder? Chats will be kept.')) onRemoveFolder(f);}}><X size={13}/></button></div>
           {!collapsed.includes(f) && <ul className="pl-2">{sorted.filter(c => c.folder === f && !c.pinned).map(renderChat)}</ul>}
         </div>)}
-        <p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Recent chats</p>
+        {(allFolders.length>0||sorted.some(c=>c.pinned))&&<p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Recent</p>}
         <ul>{sorted.filter(c => !c.pinned && !c.folder).map(renderChat)}</ul>
 
       </div>
 
       <div className="border-t px-4 py-3 text-[11px]" style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
-        <button className="mb-3 flex w-full items-center gap-3 rounded-xl p-2 text-left" style={{background:'var(--bg-tertiary)'}} title="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){try{localStorage.setItem('nexus:weather-city',value);}catch{}setCity(value);}}}><WeatherIcon size={26} style={{color:weatherCode===0?'#eab308':'var(--accent)'}}/><span className="min-w-0"><span className="block text-sm font-semibold" style={{color:'var(--text)'}}>{weather.split(' · ')[1] || weather}</span><span className="block truncate text-[10px]">{weather.includes(' · ') ? weather.split(' · ').filter((_,i)=>i!==1).join(' · ') : city}</span></span></button>
-        <div className="mb-3" title="Estimated shared daily Gemini capacity; resets midnight Pacific"><div className="flex justify-between text-[10px]"><span>Shared AI capacity</span><span>{quota ? Number(percent.toFixed(1))+'% left' : 'Loading…'}</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{background:'var(--bg-tertiary)'}}><div className="h-full rounded-full transition-all" style={{width:percent+'%',background:percent<10?'var(--danger)':'var(--accent)'}}/></div><div className="mt-1 text-[9px]">{quota ? remaining+' / '+quota.dailyLimit+' requests left · estimated' : 'Checking shared usage'}</div></div>
-        <div className="flex items-baseline gap-2"><span className="text-2xl font-semibold tracking-tight tabular-nums" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true}).split(' ')[0]}</span><span className="text-xs font-medium">{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:true}).split(' ')[1]} · ET</span></div>
-        <div className="mt-0.5 text-[11px]">{now.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
+        <div className="flex items-center justify-between gap-2"><button className="btn-ghost !p-1.5 min-w-0" title={weather+' · Change city'} aria-label="Change weather city" onClick={()=>{const value=window.prompt('Weather city',city)?.trim();if(value){try{localStorage.setItem('nexus:weather-city',value);}catch{}setCity(value);}}}><WeatherIcon size={18}/><span className="truncate">{weather.split(' · ')[1]||'—'}</span></button><span className="tabular-nums font-semibold whitespace-nowrap" style={{color:'var(--text)'}}>{now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true})}</span></div>
+        <div className="flex items-center justify-between gap-2 px-1.5"><span>{now.toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric'})} · ET</span><span title={quota?remaining+' / '+quota.dailyLimit+' estimated shared requests left':'Shared AI capacity unavailable'}>{quota?Math.round(percent)+'% AI left':'AI —'}</span></div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full" style={{background:'var(--bg-tertiary)'}}><div className="h-full rounded-full" style={{width:percent+'%',background:percent<10?'var(--danger)':'var(--accent)'}}/></div>
       </div>
     </div>
   );

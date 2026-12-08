@@ -880,3 +880,6 @@ html.theme-obsidian{--bg:#111216;--bg-secondary:#16181c;--bg-tertiary:#31343a;--
 html.theme-thunderstorm{--bg:#0e1729;--bg-secondary:#142136;--bg-tertiary:#293b55;--surface:#1c2940;--sidebar:#0c1424;--border:#40516c;--text:#f5f7ff;--text-secondary:#c4cfe1;--accent:#b5d5ff;--accent-hover:#d5e6ff;--accent-text:#142136;--danger:#ff849b;--bubble-user:#304361;--shadow:0 2px 12px #0005;}
 .theme-thunderstorm .nexus-scenery{background-image:radial-gradient(ellipse at 85% 10%,#788cc92c,transparent 65%);}
 .theme-thunderstorm .nexus-custom-scenery{opacity:.22;}
+
+/* Compact workspace navigation. Keep tool names accessible through titles and ARIA. */
+.nexus-sidebar-tools .nexus-sidebar-tool{height:40px;padding:0;min-width:0}.nexus-sidebar-tool svg{width:19px;height:19px}.nexus-sidebar-tool:focus-visible,.nexus-phone-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.nexus-sidebar-tools .nexus-sidebar-tool[aria-current=page]{color:var(--accent)!important}.nexus-bottom-nav .nexus-phone-tab{justify-content:center;min-height:44px}.nexus-bottom-nav .nexus-bottom-icon{display:grid;place-items:center}.nexus-workspace-bar .btn-ghost{padding:.5rem .65rem}
