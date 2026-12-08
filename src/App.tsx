@@ -32,8 +32,20 @@ function newConversation(): Conversation {
   };
 }
 
+async function verifySiteEntry(data:{password:string}|{token:string}){
+ const response=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/verify-site-entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const result=await response.json();
+ if(response.status===401)return {ok:false,token:undefined,error:'Incorrect access code. Try again.'};
+ if(!response.ok)throw new Error(response.status===429?'Too many attempts. Try again in a few minutes.':'Access verification unavailable. Try again.');
+ return result as {ok:boolean;token?:string;error?:string};
+}
+
 export default function App() {
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('nexus:unlocked') === 'yes');
+  const [unlocked, setUnlocked] = useState(false);
+  const [entryBusy,setEntryBusy]=useState(false);
+  const [entryNotice,setEntryNotice]=useState('');
+  const [entryChecking,setEntryChecking]=useState(true);
+  useEffect(()=>{let active=true;const check=async()=>{try{sessionStorage.removeItem('nexus:unlocked');const token=sessionStorage.getItem('nexus:entry-session');if(token){const result=await verifySiteEntry({token});if(active&&result.ok)setUnlocked(true);else if(active)sessionStorage.removeItem('nexus:entry-session');}}catch{if(active)setEntryNotice('Access verification unavailable. Try again.');}finally{if(active)setEntryChecking(false);}};void check();return()=>{active=false;};},[]);
   const [entryPassword, setEntryPassword] = useState('');
   const [showEntryPassword, setShowEntryPassword] = useState(false);
   const [entryError, setEntryError] = useState(false);
@@ -378,12 +390,10 @@ export default function App() {
             <h1 className="text-4xl font-bold tracking-tight text-white">Nexus</h1>
             <p className="mt-2 text-sm text-white/50">Your AI workspace.</p>
           </div>
-          <form className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8" style={{ boxShadow: '0 24px 80px #0006', backdropFilter: 'blur(20px)' }} onSubmit={(e) => {
-            e.preventDefault();
-            if (entryPassword !== '2438') { setEntryError(true); return; }
-            sessionStorage.setItem('nexus:unlocked', 'yes');
-            setEntryPassword('');
-            setUnlocked(true);
+          <form className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8" style={{ boxShadow: '0 24px 80px #0006', backdropFilter: 'blur(20px)' }} onSubmit={async(e) => {
+            e.preventDefault();if(entryBusy||entryChecking)return;
+            setEntryBusy(true);setEntryError(false);setEntryNotice('');
+            try{const result=await verifySiteEntry({password:entryPassword});if(!result.ok||!result.token){setEntryError(true);setEntryNotice(result.error||'Incorrect access code. Try again.');return;}sessionStorage.setItem('nexus:entry-session',result.token);setEntryPassword('');setUnlocked(true);}catch(err){setEntryError(true);setEntryNotice(err instanceof Error?err.message:'Access verification unavailable.');}finally{setEntryBusy(false);}
           }}>
             <div>
               <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-400"><LockKeyhole size={13} /> Private access</div>
@@ -394,12 +404,12 @@ export default function App() {
               <label htmlFor="entry-code" className="mb-2 block text-xs font-medium text-white/70">Access code</label>
               <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/20 px-4 focus-within:border-emerald-400">
                 <LockKeyhole size={16} className="shrink-0 text-white/40" />
-                <input id="entry-code" className="w-full min-w-0 bg-transparent py-3.5 text-base text-white outline-none placeholder:text-white/25" type={showEntryPassword ? 'text' : 'password'} inputMode="numeric" autoFocus required placeholder="Enter code" value={entryPassword} onChange={(e) => { setEntryPassword(e.target.value); setEntryError(false); }} />
+                <input id="entry-code" className="w-full min-w-0 bg-transparent py-3.5 text-base text-white outline-none placeholder:text-white/25" type={showEntryPassword ? 'text' : 'password'} maxLength={256} autoFocus required placeholder="Enter code" value={entryPassword} onChange={(e) => { setEntryPassword(e.target.value); setEntryError(false);setEntryNotice(''); }} />
                 <button type="button" className="shrink-0 p-1 text-white/50 hover:text-white" aria-label={showEntryPassword ? 'Hide code' : 'Show code'} onClick={() => setShowEntryPassword(v => !v)}>{showEntryPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
-              {entryError && <p role="alert" className="mt-2 text-xs text-red-400">Incorrect access code. Try again.</p>}
+              {(entryError||entryNotice) && <p role="alert" className="mt-2 text-xs text-red-400">{entryNotice||"Incorrect access code. Try again."}</p>}
             </div>
-            <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-[#07251c] transition-all hover:bg-emerald-300 active:scale-[0.98]" type="submit">Continue <ArrowRight size={16} /></button>
+            <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-[#07251c] transition-all hover:bg-emerald-300 active:scale-[0.98]" type="submit" disabled={entryBusy||entryChecking}>{entryBusy||entryChecking?"Checking…":"Continue"} <ArrowRight size={16} /></button>
           </form>
           <p className="mt-7 text-center text-xs tracking-wide text-white/30">NEXUS · AI WORKSPACE</p><p className="mt-2 text-center text-xs text-white/60">Independent project. Not affiliated with Hanover or Norwich schools.</p>
         </div>
