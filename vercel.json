@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/nexus-chat",
+      "destination": "https://zdlytkujebilcoreftrl.supabase.co/functions/v1/gemini-chat"
+    }
+  ]
+}
