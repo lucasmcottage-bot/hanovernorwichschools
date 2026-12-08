@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Sun, Moon, Snowflake, Ghost, Check, Trash2, Info, Loader2, UserRound, LogOut, Waves, Flower2 } from 'lucide-react';
+import { Sun, Moon, Snowflake, Check, Trash2, Info, Loader2, UserRound, LogOut, Gem, Sparkles, Orbit, Trees, CloudLightning } from 'lucide-react';
 import type { Complexity, Settings, ThemeMode } from '../types';
-import {EXTRA_THEMES,THEME_GALLERY} from '../lib/themes';
+import {THEME_GALLERY} from '../lib/themes';
 import {ThemeArtwork} from './ThemeArtwork';
 import { signInEmail, signUpEmail, deleteAccount, authAvailable } from '../lib/auth';
 
@@ -23,16 +23,15 @@ interface Props {
 }
 
 const themes: { id: ThemeMode; label: string; icon: React.ReactNode; hint: string }[] = [
-  {id:'auto',label:'Auto',icon:<span aria-hidden="true">◐</span>,hint:'Follow device appearance'},
+  { id: 'auto', label: 'Auto', icon: <span aria-hidden="true">◐</span>, hint: 'Follow device appearance' },
   { id: 'light', label: 'Light', icon: <Sun size={18} />, hint: 'Clean white and grey' },
-  { id: 'dark', label: 'Dark', icon: <Moon size={18} />, hint: 'Easy on the eyes' },
+  { id: 'dark', label: 'Dark', icon: <Moon size={18} />, hint: 'Neutral charcoal' },
+  { id: 'obsidian', label: 'Obsidian', icon: <Gem size={18} />, hint: 'Black stone and silver' },
+  { id: 'aurora', label: 'Northern Lights', icon: <Sparkles size={18} />, hint: 'Glowing teal aurora' },
+  { id: 'galaxy', label: 'Galaxy', icon: <Orbit size={18} />, hint: 'Violet stars and deep space' },
+  { id: 'forest', label: 'Forest', icon: <Trees size={18} />, hint: 'Deep green and mint' },
+  { id: 'thunderstorm', label: 'Thunderstorm', icon: <CloudLightning size={18} />, hint: 'Stormy skyline and icy blue' },
   { id: 'christmas', label: 'Christmas', icon: <Snowflake size={18} />, hint: 'Dark pine, red & gold' },
-  { id: 'halloween', label: 'Halloween', icon: <Ghost size={18} />, hint: 'Spooky purple & pumpkin' },
-  { id: 'ocean', label: 'Ocean', icon: <Waves size={18} />, hint: 'Deep blue and aqua' },
-  { id: 'rose', label: 'Rose', icon: <Flower2 size={18} />, hint: 'Dark plum and pink' },
-  { id: 'midnight', label: 'Midnight', icon: <Moon size={18} />, hint: 'Near-black and electric violet' },
-  { id: 'forest', label: 'Forest', icon: <Flower2 size={18} />, hint: 'Deep green and mint' },
-  { id: 'sunset', label: 'Sunset', icon: <Sun size={18} />, hint: 'Warm burgundy and amber' },
 ];
 
 const GUIDES: [string,[string,string][]][] = [
@@ -153,7 +152,7 @@ const GUIDES: [string,[string,string][]][] = [
     [
       [
         "Themes",
-        "Choose from ten classic themes or open the theme gallery for twenty-one custom illustrated themes."
+        "Choose from nine featured themes or open the gallery to browse all 31 themes."
       ],
       [
         "Text and accessibility",
@@ -393,7 +392,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
               );
             })}
           </div>
-          {EXTRA_THEMES.some(t=>t.id===settings.theme)&&<p className="mt-3 text-sm">Selected: <strong>{EXTRA_THEMES.find(t=>t.id===settings.theme)?.label}</strong></p>}
+          {!themes.some(t=>t.id===settings.theme)&&<p className="mt-3 text-sm">Selected: <strong>{THEME_GALLERY.find(t=>t.id===settings.theme)?.label}</strong></p>}
           <button className="btn-primary mt-3 w-full" onClick={()=>{setThemeSearch('');setThemeCategory('All');setThemeGallery(true)}}>Browse all 31 themes →</button>
           </div>
         </details>
