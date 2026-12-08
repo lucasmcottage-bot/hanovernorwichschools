@@ -2,16 +2,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
-import {ALL_THEME_IDS,isLightTheme} from './lib/themes';
+import {applyTheme} from './lib/themes';
 
 // Apply saved theme before first paint to avoid a flash of the wrong theme
 try {
   const raw = localStorage.getItem('wc:settings');
   if (raw) {
     const s = JSON.parse(raw);
-    if(ALL_THEME_IDS.includes(s?.theme)){if(s.theme==='dark')document.documentElement.classList.add('dark');else if(s.theme!=='light')document.documentElement.classList.add('theme-'+s.theme);document.documentElement.style.colorScheme=isLightTheme(s.theme)?'light':'dark';}
+    applyTheme(document.documentElement,s?.theme);
   } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.classList.add('dark');
+    applyTheme(document.documentElement,'dark');
   }
 } catch {
   // ignore malformed settings

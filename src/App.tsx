@@ -8,7 +8,7 @@ import Calculator from './components/Calculator';
 import GraphWorkspace from './components/DesmosPanel';
 import SettingsView from './components/SettingsView';
 import SchoolView from './components/SchoolView';
-import {ALL_THEME_IDS,isLightTheme} from './lib/themes';
+import {applyTheme} from './lib/themes';
 import {ThemeArtwork} from './components/ThemeArtwork';
 import type { Conversation, Message, Settings } from './types';
 import { loadConversations, loadSettings } from './lib/storage';
@@ -143,16 +143,14 @@ export default function App() {
   // Apply theme class to <html>
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark',settings.theme==='dark');
-    for(const theme of ALL_THEME_IDS)if(theme!=='light'&&theme!=='dark')root.classList.toggle('theme-'+theme,settings.theme===theme);
+    applyTheme(root,settings.theme);
     root.classList.toggle('no-animations', !settings.animations);
     root.dataset.font = settings.fontFamily;
     root.dataset.fontSize = settings.fontSize;
     root.style.setProperty('--user-font-weight', settings.boldText ? '600' : '400');
     root.style.setProperty('--user-text-color', settings.textColor === 'auto' ? 'var(--text)' : settings.textColor);
-    if (settings.accentColor === 'auto') root.style.removeProperty('--accent');
-    else root.style.setProperty('--accent', settings.accentColor);
-    root.style.colorScheme = isLightTheme(settings.theme) ? 'light' : 'dark';
+    if (settings.accentColor !== 'auto') root.style.setProperty('--accent', settings.accentColor);
+
   }, [settings]);
 
   useEffect(() => {
