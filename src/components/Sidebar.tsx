@@ -176,8 +176,7 @@ export default function Sidebar({
 
       <div className="px-3 py-2">
         <button
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all active:scale-[0.98]"
-          style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}
+          className="nexus-new-chat flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors active:scale-[0.98]"
           onClick={() => { onNewChat(); onClose(); }}
         >
           <Plus size={16} /> New chat

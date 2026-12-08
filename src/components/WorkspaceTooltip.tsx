@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 
-const DELAY=300;
+const DELAY=100;
 export default function WorkspaceTooltip(){
  const [tip,setTip]=useState<{label:string;x:number;y:number;above:boolean}|null>(null);
  useEffect(()=>{

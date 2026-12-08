@@ -68,7 +68,7 @@ export function MessageBubble({ message, profileAvatar, streaming, onRegenerate,
         )}
 
         <div
-          className={isUser ? "nexus-user-bubble px-4 py-3 text-sm" : "min-w-0 max-w-full py-2 text-sm"}
+          className={isUser ? "nexus-user-bubble px-3.5 py-2 text-sm" : "min-w-0 max-w-full py-2 text-sm"}
           style={isUser
             ? { background: 'var(--chat-user-bg, var(--bubble-user))', color: 'var(--chat-user-text, var(--text))' }
             : { color: 'var(--text)' }}

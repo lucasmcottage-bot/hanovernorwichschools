@@ -871,7 +871,7 @@ html.theme-thunderstorm{--bg:#0e1729;--bg-secondary:#142136;--bg-tertiary:#293b5
 
 .nexus-hover-tooltip{position:fixed;z-index:99999;max-width:calc(100vw - 24px);padding:6px 10px;border-radius:7px;background:#202124;color:#f8fafc;border:1px solid #ffffff12;box-shadow:0 3px 12px #0003;font:500 12px/1.4 system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:nexus-tooltip-in 100ms ease-out both}@keyframes nexus-tooltip-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.nexus-hover-tooltip{animation:none}}
 
-.nexus-hover-tooltip{border-radius:9px;padding:7px 11px;background:#202124;color:#fff;border:0;box-shadow:0 4px 14px #0003;font-size:12px;animation-duration:80ms}.nexus-hover-tooltip::before{content:"";position:absolute;left:50%;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px}.nexus-hover-tooltip.below::before{top:-3px}.nexus-hover-tooltip.above::before{bottom:-3px}
+.nexus-hover-tooltip{border-radius:9px;padding:7px 11px;background:#202124;color:#fff;border:0;box-shadow:0 4px 14px #0003;font-size:12px;animation-duration:27ms}.nexus-hover-tooltip::before{content:"";position:absolute;left:50%;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px}.nexus-hover-tooltip.below::before{top:-3px}.nexus-hover-tooltip.above::before{bottom:-3px}
 
 html.dark .nexus-scenery,html.dark .scenery-main{background-image:none!important;background-color:var(--bg)!important}html.dark .scenery-art{display:none}html.dark .nexus-hover-tooltip{background:#0d0d0d;color:#fff}
 
@@ -889,5 +889,9 @@ html[data-theme="dark"], html[data-theme="light"] {
 .nexus-chat-send:not(:disabled):hover { background-color: var(--chat-send-hover, var(--accent-hover)); }
 
 /* Rounded chat-only surfaces: capsule ends for short text, fixed rounded corners as content grows. Sidebar and chat history are unchanged. */
-.nexus-user-bubble { border-radius: 24px; overflow-wrap: anywhere; }
+.nexus-user-bubble { border-radius: 20px; overflow-wrap: anywhere; }
 .nexus-composer-pill { border-radius: 28px; }
+
+/* Quiet sidebar action, with a surface only on interaction. */
+.nexus-new-chat { background: transparent; color: var(--text-secondary); }
+.nexus-new-chat:hover, .nexus-new-chat:focus-visible { background: var(--bg-tertiary); color: var(--text); }
