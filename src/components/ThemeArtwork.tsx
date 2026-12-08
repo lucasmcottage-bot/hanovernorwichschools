@@ -1,12 +1,21 @@
 import type {ThemeMode} from '../types';
-import {EXTRA_THEMES} from '../lib/themes';
+import {THEME_GALLERY} from '../lib/themes';
 export function ThemeArtwork({theme}:{theme:ThemeMode}){
-const t=EXTRA_THEMES.find(t=>t.id===theme);if(!t)return null;
+const t=THEME_GALLERY.find(t=>t.id===theme);if(!t)return null;
 const a=t.accent,b=t.art;
 const items=(n:number)=>Array.from({length:n},(_,i)=>i);
 const stars=(n=46)=>items(n).map(i=><circle key={i} cx={(i*137+21)%1200} cy={(i*83+7)%400} r={i%7===0?3:1.5} fill={i%3?a:b} opacity={.45+(i%5)*.1}/>);
 let scene;
 switch(theme){
+case 'light':scene=<><circle cx="960" cy="80" r="110" fill={b} opacity=".4"/><path d="M0 360Q300 210 600 350T1200 280V420H0Z" fill={b} opacity=".55"/><path d="M0 400Q350 330 700 400T1200 370V420H0Z" fill="#d9ded5"/></>;break;
+case 'dark':scene=<>{items(6).map(i=><ellipse key={i} cx={1000-i*95} cy={330-i*28} rx={250} ry={160} fill={b} opacity=".06"/>)}</>;break;
+case 'christmas':case 'forest':scene=<><path d="M0 380Q300 250 600 350T1200 320V420H0Z" fill={b} opacity=".45"/>{items(9).map(i=><g key={i} transform={'translate('+(i*145)+' 400) scale('+(0.8+i%3*.25)+')'}><path d="M-8 0V-35H8V0 M0 -180L-65 -85H-34L-88 -18H88L34 -85H65Z" fill={b}/>{theme==='christmas'&&<g fill={a}><circle cx="-22" cy="-65" r="6"/><circle cx="25" cy="-35" r="5"/><circle cy="-145" r="5"/></g>}</g>)}{theme==='christmas'&&<>{stars(36)}<path d="M0 405Q300 365 600 405T1200 390V420H0Z" fill="#e0f0e8"/></>}</>;break;
+case 'halloween':scene=<><circle cx="1000" cy="90" r="65" fill="#e5ae75"/><path d="M0 380Q300 270 600 380T1200 340V420H0Z" fill={b}/>{[100,280,940,1100].map(x=><g key={x} transform={'translate('+x+' 360)'}><ellipse rx="46" ry="38" fill={a}/><path d="M-5 -36V-50H6V-36" stroke="#71833f" strokeWidth="8"/><path d="M-25 -10l12 -15 12 15M5 -10l12 -15 12 15M-22 12Q0 34 22 12Z" fill="#321b29"/></g>)}</>;break;
+case 'ocean':scene=<>{items(7).map(i=><path key={i} d={'M-60 '+(90+i*47)+' Q210 '+(20+i*47)+' 450 '+(100+i*47)+' T900 '+(90+i*47)+' T1320 '+(90+i*47)} fill="none" stroke={i%2?a:b} strokeWidth={5+i} opacity={.3+i*.07}/>)}</>;break;
+case 'rose':scene=<>{items(36).map(i=><ellipse key={i} cx={(i*137)%1200} cy={(i*79)%420} rx="12" ry="20" transform={'rotate('+i*43+' '+(i*137)%1200+' '+(i*79)%420+')'} fill={i%2?a:b} opacity=".65"/>)}</>;break;
+case 'midnight':scene=<>{stars(75)}<circle cx="970" cy="105" r="66" fill={b}/><circle cx="995" cy="82" r="60" fill="#08090f"/></>;break;
+case 'sunset':scene=<><circle cx="980" cy="140" r="100" fill={a}/><path d="M0 420V330L180 230L410 350L650 215L900 340L1080 250L1200 360V420Z" fill={b}/><path d="M0 420L260 350L500 405L810 320L1200 405V420Z" fill="#9d657e"/></>;break;
+case 'thunderstorm':scene=<>{items(9).map(i=><ellipse key={i} cx={i*155} cy={55+i%3*26} rx="150" ry="54" fill={b} opacity=".26"/>)}<path d="M850 15L760 145H827L742 290L930 110H855L920 15Z" fill={a} stroke="#e2edff" strokeWidth="5"/>{items(14).map(i=><rect key={i} x={i*90} y={290-i*43%110} width="70" height="230" fill="#25334c"/>)}{items(42).map(i=><path key={i} d={'M'+((i*149)%1200)+' '+((i*71)%420)+'l-12 38'} stroke={b} opacity=".5" strokeWidth="2"/>)}</>;break;
 case 'aurora':scene=<>{stars(30)}{items(5).map(i=><path key={i} d={'M-80 '+(100+i*19)+' Q240 '+(20+i*13)+' 430 '+(150+i*13)+' T830 '+(100+i*19)+' T1280 '+(80+i*12)} fill="none" stroke={i%2?a:b} strokeWidth={24-i*3} opacity={.23+i*.1}/>)}<path d="M0 420V365L210 235L390 370L660 265L880 365L1060 210L1200 330V420Z" fill={b} opacity=".65"/></>;break;
 case 'alpine':scene=<><circle cx="1010" cy="72" r="44" fill="#fff9d6"/><path d="M0 420V330L220 92L460 345L700 148L985 43L1200 300V420Z" fill={b}/><path d="M104 220L220 92L335 225L245 192L220 219L195 184ZM855 180L985 43L1095 182L1010 150L985 172L960 143Z" fill="#fff"/><path d="M0 385Q300 310 600 389T1200 365V420H0Z" fill="#d5e8ef"/></>;break;
 case 'sakura':scene=<><path d="M0 420Q170 210 290 60M98 295L35 135M180 190L370 80M1200 420Q1050 230 960 55M1070 230L850 120" fill="none" stroke="#81576a" strokeWidth="17" strokeLinecap="round"/>{items(38).map(i=><g key={i} transform={'translate('+((i*137)%1200)+' '+((i*73)%330)+') rotate('+i*31+')'}>{items(5).map(j=><ellipse key={j} cy="-8" rx="5" ry="9" transform={'rotate('+j*72+')'} fill={i%2?b:'#f9cedb'}/>)}<circle r="3" fill={a}/></g>)}</>;break;
