@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 
-const DELAY=500;
+const DELAY=300;
 export default function WorkspaceTooltip(){
  const [tip,setTip]=useState<{label:string;x:number;y:number;above:boolean}|null>(null);
  useEffect(()=>{
@@ -21,5 +21,5 @@ export default function WorkspaceTooltip(){
   document.addEventListener('pointerover',over);document.addEventListener('pointerout',out);document.addEventListener('pointerdown',clear);document.addEventListener('focusin',focus);document.addEventListener('focusout',clear);document.addEventListener('keydown',key);document.addEventListener('scroll',clear,true);window.addEventListener('resize',clear);window.addEventListener('blur',clear);
   return()=>{if(timer!==undefined)clearTimeout(timer);document.removeEventListener('pointerover',over);document.removeEventListener('pointerout',out);document.removeEventListener('pointerdown',clear);document.removeEventListener('focusin',focus);document.removeEventListener('focusout',clear);document.removeEventListener('keydown',key);document.removeEventListener('scroll',clear,true);window.removeEventListener('resize',clear);window.removeEventListener('blur',clear);};
  },[]);
- return tip?createPortal(<div aria-hidden="true" className="nexus-hover-tooltip" style={{left:tip.x,top:tip.y,transform:tip.above?'translate(-50%,-100%)':'translateX(-50%)'}}>{tip.label}</div>,document.body):null;
+ return tip?createPortal(<div aria-hidden="true" className={"nexus-hover-tooltip "+(tip.above?"above":"below")} style={{left:tip.x,top:tip.y,transform:tip.above?'translate(-50%,-100%)':'translateX(-50%)'}}>{tip.label}</div>,document.body):null;
 }
