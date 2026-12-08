@@ -924,3 +924,5 @@ html[data-theme="dark"], html[data-theme="light"] {
  .nexus-phone.nexus-calculator-view .nexus-calc-memory button {min-height:40px}
  .nexus-phone.nexus-calculator-view .nexus-calc-backspace {min-height:44px}
 }
+
+.nexus-phone .nexus-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
