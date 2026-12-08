@@ -3,7 +3,7 @@ import { GoogleGenAI } from "npm:@google/genai@3.7.0";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, X-Nexus-Session",
 };
 
 function skipSearchRouter(question:string):boolean {
@@ -86,7 +86,7 @@ function isValidContents(value: unknown): value is Content[] {
 // are not authentication; the signed-in bearer token is validated with Supabase Auth.
 async function authorizeRequest(req: Request): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const bearer = req.headers.get("x-nexus-session") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const looksLikeProjectKey = apiKey.startsWith("sb_publishable_") || apiKey.startsWith("eyJ");
 
   if (!looksLikeProjectKey || !bearer) return false;
