@@ -15,6 +15,14 @@ Deno.serve(async(req)=>{
  const enc=new TextEncoder(),hmac=await crypto.subtle.importKey("raw",enc.encode(key),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
  const sig=Uint8Array.from(parts[2].match(/../g)!,x=>parseInt(x,16));
  if(!await crypto.subtle.verify("HMAC",hmac,sig,enc.encode("nexus-entry:v1:"+password+":"+parts[0]+"."+parts[1])))return reply(401,{error:"Reopen Nexus to renew site access."});
+ if(data.action==="usage"){
+  const month=new Date().toISOString().slice(0,7);
+  const response=await fetch(url+"/rest/v1/nexus_lara_quota?select=chars&month=eq."+month,{headers:{apikey:key,Authorization:"Bearer "+key}});
+  if(!response.ok)return reply(503,{error:"Usage unavailable"});
+  const rows=await response.json();
+  const used=Number(rows[0]?.chars??0);
+  return reply(200,{month,used,limit:10000,remaining:Math.max(0,10000-used)});
+ }
  if(typeof data.text!=="string"||!data.text.trim()||data.text.length>5000||typeof data.target!=="string"||! /^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3}$/.test(data.target)||typeof data.source!=="string"||! /^(auto|[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3})$/.test(data.source))return reply(400,{error:"Invalid text or language"});
  // Separate global quota, never increments Gemini usage. Reserve characters before requesting Lara.
  const month=new Date().toISOString().slice(0,7);
