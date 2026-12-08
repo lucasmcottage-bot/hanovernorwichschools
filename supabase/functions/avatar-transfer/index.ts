@@ -22,7 +22,7 @@ Deno.serve(async(req)=>{
    if(!res.ok)return reply(503,{error:'Transfer unavailable'});
    const rows=await res.json();return rows.length===1?reply(200,{ok:true}):reply(410,{error:'Code expired or already used'});
   }
-  const bearer=req.headers.get('Authorization')||'';
+  const bearer=typeof data.sessionToken==='string'&&data.sessionToken.length<8192?'Bearer '+data.sessionToken:req.headers.get('Authorization')||'';
   const userRes=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:bearer}});
   if(!userRes.ok)return reply(401,{error:'Sign in first'});
   const user=await userRes.json();if(!/^[a-f0-9-]{36}$/i.test(user.id||''))return reply(401,{error:'Sign in first'});
