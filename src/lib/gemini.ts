@@ -102,7 +102,7 @@ export async function streamChat(
     );
   }
 
-  const url = '/api/nexus-chat';
+  const url = `${SUPABASE_URL}/functions/v1/gemini-chat`;
   const { data: sessionData } = authClient
     ? await authClient.auth.getSession()
     : { data: { session: null } };
@@ -110,13 +110,12 @@ export async function streamChat(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-    ...(sessionData.session ? { 'X-Nexus-Session': accessToken } : {}),
     Apikey: SUPABASE_ANON_KEY ?? '',
   };
   const res = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ contents: boundedContents(history), complexity: ['simple', 'normal', 'detailed'].includes(complexity) ? complexity : 'normal', memory: memory?.slice(0,6000) }),
+    body: JSON.stringify({ contents: boundedContents(history), complexity: ['simple', 'normal', 'detailed'].includes(complexity) ? complexity : 'normal', memory: memory?.slice(0,6000), ...(sessionData.session ? { sessionToken: accessToken } : {}) }),
     signal,
   });
 
