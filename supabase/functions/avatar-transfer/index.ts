@@ -23,7 +23,7 @@ Deno.serve(async(req)=>{
    const rows=await res.json();return rows.length===1?reply(200,{ok:true}):reply(410,{error:'Code expired or already used'});
   }
   const bearer=typeof data.sessionToken==='string'&&data.sessionToken.length<8192?'Bearer '+data.sessionToken:req.headers.get('Authorization')||'';
-  const userRes=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:bearer}});
+  const userRes=await fetch(base+'/auth/v1/user',{headers:{apikey:'sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM',Authorization:bearer}});
   if(!userRes.ok)return reply(401,{error:'Sign in first'});
   const user=await userRes.json();if(!/^[a-f0-9-]{36}$/i.test(user.id||''))return reply(401,{error:'Sign in first'});
   const own='&owner_id=eq.'+user.id;
