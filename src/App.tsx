@@ -8,6 +8,8 @@ import Calculator from './components/Calculator';
 import GraphWorkspace from './components/DesmosPanel';
 import SettingsView from './components/SettingsView';
 import SchoolView from './components/SchoolView';
+import {ALL_THEME_IDS,isLightTheme} from './lib/themes';
+import {ThemeArtwork} from './components/ThemeArtwork';
 import type { Conversation, Message, Settings } from './types';
 import { loadConversations, loadSettings } from './lib/storage';
 import { isConfigured, streamChat } from './lib/gemini';
@@ -141,12 +143,8 @@ export default function App() {
   // Apply theme class to <html>
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', settings.theme === 'dark');
-    root.classList.toggle('theme-christmas', settings.theme === 'christmas');
-    root.classList.toggle('theme-halloween', settings.theme === 'halloween');
-    root.classList.toggle('theme-ocean', settings.theme === 'ocean');
-    root.classList.toggle('theme-rose', settings.theme === 'rose');
-    for (const theme of ['midnight', 'forest', 'sunset']) root.classList.toggle('theme-' + theme, settings.theme === theme);
+    root.classList.toggle('dark',settings.theme==='dark');
+    for(const theme of ALL_THEME_IDS)if(theme!=='light'&&theme!=='dark')root.classList.toggle('theme-'+theme,settings.theme===theme);
     root.classList.toggle('no-animations', !settings.animations);
     root.dataset.font = settings.fontFamily;
     root.dataset.fontSize = settings.fontSize;
@@ -154,7 +152,7 @@ export default function App() {
     root.style.setProperty('--user-text-color', settings.textColor === 'auto' ? 'var(--text)' : settings.textColor);
     if (settings.accentColor === 'auto') root.style.removeProperty('--accent');
     else root.style.setProperty('--accent', settings.accentColor);
-    root.style.colorScheme = settings.theme === 'light' ? 'light' : 'dark';
+    root.style.colorScheme = isLightTheme(settings.theme) ? 'light' : 'dark';
   }, [settings]);
 
   useEffect(() => {
@@ -633,6 +631,7 @@ function Spookfall() {
 }
 
 function Scenery({theme}:{theme:Settings['theme']}){
+ if(!['light','dark','christmas','halloween','ocean','rose','midnight','forest','sunset'].includes(theme))return <div className="scenery-art nexus-custom-scenery" aria-hidden="true"><ThemeArtwork theme={theme}/></div>;
  const trees=(color:string,positions:number[])=>positions.map((x,i)=>{const h=90+(i*47)%150;return <g key={x} transform={`translate(${x} 420) scale(${h/180})`} fill={color}><path d="M-7 0V-30H7V0Z"/><path d="M0 -180L-40 -110H-22L-58 -65H-33L-76 -15H76L33 -65H58L22 -110H40Z"/>{theme==='christmas'&&<g fill="#e5c66d"><circle cx="-14" cy="-92" r="3"/><circle cx="24" cy="-47" r="4"/><circle cx="-34" cy="-30" r="3"/><path d="M0 -190l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></g>}</g>});
  return <div aria-hidden="true" className="scenery-art"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
  {(theme==='christmas'||theme==='forest')&&<><path fill={theme==='christmas'?'#789d9a':'#537c60'} opacity=".3" d="M0 330Q180 260 390 350T790 320T1200 310V420H0Z"/>{trees(theme==='christmas'?'#86b6a0':'#71a784',[20,105,190,1030,1120,1190])}{theme==='christmas'&&<><path fill="#dcece8" opacity=".6" d="M0 400Q180 375 400 410T800 405T1200 390V420H0Z"/><g fill="#e8d29a">{Array.from({length:22},(_,i)=><circle key={i} cx={(i*173)%1200} cy={25+(i*67)%190} r={i%3+1}/>)}</g></>}</>}

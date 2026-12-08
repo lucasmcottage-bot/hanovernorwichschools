@@ -1,4 +1,5 @@
 import type { Conversation, Settings, ThemeMode } from '../types';
+import {ALL_THEME_IDS} from './themes';
 
 export function loadJSON<T>(key: string, fallback: T): T {
   try {
@@ -25,7 +26,7 @@ export function loadSettings(): Settings {
   const localLayout=loadJSON<unknown>('nexus:device-layout-json',null);
   let deviceLayout=localLayout;try{deviceLayout=localStorage.getItem('nexus:device-layout')??s.layout;}catch{}
   return {
-    theme: (['light', 'dark', 'christmas', 'halloween', 'ocean', 'rose', 'midnight', 'forest', 'sunset'] as ThemeMode[]).includes(s.theme as ThemeMode)
+    theme: ALL_THEME_IDS.includes(s.theme as ThemeMode)
       ? (s.theme as ThemeMode)
       : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     layout: deviceLayout === 'phone' || deviceLayout === 'laptop' ? deviceLayout : 'auto',
