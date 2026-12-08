@@ -895,3 +895,18 @@ html[data-theme="dark"], html[data-theme="light"] {
 /* Quiet sidebar action, with a surface only on interaction. */
 .nexus-new-chat { background: transparent; color: var(--text-secondary); }
 .nexus-new-chat:hover, .nexus-new-chat:focus-visible { background: var(--bg-tertiary); color: var(--text); }
+
+/* Nexus graph workspace only: quiet controls and progressive disclosure. */
+.nexus-graph-toolbar,.nexus-graph-expression-toolbar{border-color:var(--border);background:var(--sidebar)}
+.nexus-graph-control{color:var(--text-secondary);background:transparent;border:0;transition:background .12s,color .12s}
+.nexus-graph-control:hover,.nexus-graph-control[aria-pressed=true]{background:var(--bg-tertiary);color:var(--text)}
+.nexus-graph-control:disabled{opacity:.35;cursor:default}
+.nexus-graph-popover{position:absolute;z-index:30;min-width:156px;padding:5px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 8px 28px #0005}
+.nexus-graph-menu-item{display:block;width:100%;padding:8px 10px;text-align:left;font-size:12px;border-radius:7px;color:var(--text)}
+.nexus-graph-menu-item:hover{background:var(--bg-tertiary)}
+.nexus-expression-row{border-color:var(--border)}
+.nexus-expression-row:focus-within{background:var(--bg-secondary)}
+.nexus-expression-more>summary:hover{opacity:1}
+.nexus-graph-zoom{border-color:var(--border)}
+.nexus-graph-expressions{background:var(--surface)}
+.nexus-graph-ai{border-color:var(--border)}
