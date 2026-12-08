@@ -14,6 +14,7 @@ import { submitNexusFeedback } from '../lib/feedback';
 
 interface Props {
   conversation: Conversation;
+  profileAvatar?:string|null;
   complexity: Complexity;
   aiStatus: 'checking' | 'ok' | 'no-key' | 'error';
   allConversations: Conversation[];
@@ -31,7 +32,7 @@ const WELCOME = `Welcome to **Nexus** — your AI assistant with a built-in scie
 
 Ask me anything, or open the **Calculator** tab for offline math: trigonometry, powers, roots, logarithms, memory keys and even graphing. Everything local works without internet.`;
 
-export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onLaunchTool,onBranch,onGenerateTitle }: Props) {
+export default function ChatView({ conversation, profileAvatar, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onLaunchTool,onBranch,onGenerateTitle }: Props) {
   const [input, setInput] = useState(()=>{try{return temporary?'':localStorage.getItem('nexus:draft:'+conversation.id)||'';}catch{return '';}});
   const [notice,setNotice]=useState('');
   const [dragging,setDragging]=useState(false);
@@ -332,6 +333,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
               <MessageBubble
                 key={m.id}
                 message={m}
+                profileAvatar={profileAvatar}
                 streaming={streaming && i === messages.length - 1 && m.role === 'assistant'}
                 onEdit={m.role==='user'&&!streaming?()=>{const next=prompt('Edit message',m.content);if(next!==null&&next.trim()&&next!==m.content&&confirm('Replace this message and subsequent answers?'))void send(next,m.attachments??[],undefined,i);}:undefined}
                 onBranch={!temporary&&!streaming?()=>onBranch?.(messages.slice(0,i+1)):undefined}

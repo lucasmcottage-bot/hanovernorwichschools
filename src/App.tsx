@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import type {ToolLaunch,ToolSuggestion} from './lib/toolSuggestions';
 import WorkspaceTooltip from './components/WorkspaceTooltip';
 import AccountChooser from './components/AccountChooser';
+import {loadProfileAvatar,saveProfileAvatar} from './lib/profileAvatar';
 import ChatView from './components/ChatView';
 import Calculator from './components/Calculator';
 import GraphWorkspace from './components/DesmosPanel';
@@ -109,6 +110,10 @@ export default function App() {
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
   const [mode, setMode] = useState<'loading' | 'choose' | 'app'>('loading');
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [avatarProfile,setAvatarProfile]=useState<{email:string;image:string|null}|null>(null);
+  const profileAvatar=accountEmail&&avatarProfile?.email===accountEmail?avatarProfile.image:null;
+  useEffect(()=>{let active=true;setAvatarProfile(null);if(accountEmail)void loadProfileAvatar(accountEmail).then(image=>{if(active)setAvatarProfile({email:accountEmail,image});}).catch(()=>{});return()=>{active=false;};},[accountEmail]);
+  const updateProfileAvatar=async(image:string|null)=>{if(!accountEmail)throw Error('Sign in first.');await saveProfileAvatar(accountEmail,image);setAvatarProfile({email:accountEmail,image});};
 
   // After unlock: resume previous entry mode, or ask once
   useEffect(() => {
@@ -543,6 +548,8 @@ export default function App() {
               onStopTitles={()=>titleBatch.current?.abort()}
               aiStatus={aiStatus}
               accountEmail={accountEmail}
+              profileAvatar={profileAvatar}
+              onProfileAvatarChange={updateProfileAvatar}
               onSignedIn={(email) => {
                 setAccountEmail(email);
                 downloadFromCloud();
@@ -557,6 +564,7 @@ export default function App() {
             <ChatView
               key={active.id}
               conversation={active}
+              profileAvatar={profileAvatar}
               complexity={settings.complexity}
               aiStatus={aiStatus}
               allConversations={temporary?[]:conversations}

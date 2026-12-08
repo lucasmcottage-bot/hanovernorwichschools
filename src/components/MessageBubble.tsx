@@ -8,6 +8,7 @@ import InteractiveLearning,{parseLearning,stripLearning} from './InteractiveLear
 
 interface Props {
   message: Message;
+  profileAvatar?:string|null;
   streaming?: boolean;
   onRegenerate?: () => void;
   onEdit?:()=>void;
@@ -18,7 +19,7 @@ interface Props {
   onFeedback?: (rating: 'up' | 'down' | 'report') => void;
 }
 
-export function MessageBubble({ message, streaming, onRegenerate, onReview, onFeedback,onEdit,onBranch,onLength,onGraph }: Props) {
+export function MessageBubble({ message, profileAvatar, streaming, onRegenerate, onReview, onFeedback,onEdit,onBranch,onLength,onGraph }: Props) {
   const isUser = message.role === 'user';
   const learning = !isUser&&!streaming ? parseLearning(message.content) : null;
   const displayText = !isUser&&(learning||streaming) ? stripLearning(message.content) : message.content;
@@ -54,7 +55,7 @@ export function MessageBubble({ message, streaming, onRegenerate, onReview, onFe
           ? { background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }
           : { background: 'transparent', color: 'var(--accent)' }}
       >
-        {isUser ? <User size={14} /> : <NexusLogo size={32} />}
+        {isUser ? (profileAvatar?<img src={profileAvatar} alt="Your profile picture" className="h-full w-full rounded-full object-cover"/>:<User size={14}/>) : <NexusLogo size={32} />}
       </div>
 
       <div className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>

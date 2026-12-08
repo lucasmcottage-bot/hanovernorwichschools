@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import {prepareAvatar} from '../lib/profileAvatar';
 import { Sun, Moon, Snowflake, Check, Trash2, Info, Loader2, UserRound, LogOut, Gem, Sparkles, Orbit, Trees, CloudLightning } from 'lucide-react';
 import type { Complexity, Settings, ThemeMode } from '../types';
 import {THEME_GALLERY} from '../lib/themes';
@@ -17,6 +18,8 @@ interface Props {
   onStopTitles:()=>void;
   aiStatus: 'checking' | 'ok' | 'no-key' | 'error';
   accountEmail: string | null;
+  profileAvatar?:string|null;
+  onProfileAvatarChange:(image:string|null)=>Promise<void>;
   onSignedIn: (email: string) => void;
   onSignOut: () => void;
   onAccountDeleted: () => void;
@@ -184,12 +187,16 @@ const complexities: { id: Complexity; label: string; hint: string }[] = [
   { id: 'detailed', label: 'Detailed', hint: 'In-depth explanations' },
 ];
 
-export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, onSignedIn, onSignOut, onAccountDeleted, oldTitleCount, retitling, titleProgress, onUpdateTitles,onStopTitles,phoneLayout=false }: Props) {
+export default function SettingsView({ settings, onChange, onClearHistory, aiStatus, accountEmail, profileAvatar, onProfileAvatarChange, onSignedIn, onSignOut, onAccountDeleted, oldTitleCount, retitling, titleProgress, onUpdateTitles,onStopTitles,phoneLayout=false }: Props) {
   const [themeGallery,setThemeGallery]=useState(false);
   const [themeCategory,setThemeCategory]=useState('All');
   const [themeSearch,setThemeSearch]=useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [showAccountForm, setShowAccountForm] = useState(false);
+  const avatarFile=useRef<HTMLInputElement>(null);
+  const [avatarBusy,setAvatarBusy]=useState(false);
+  const [avatarNotice,setAvatarNotice]=useState('');
+  const changeAvatar=async(file:File|null)=>{setAvatarBusy(true);setAvatarNotice('');try{await onProfileAvatarChange(file?await prepareAvatar(file):null);setAvatarNotice(file?'Profile picture saved.':'Profile picture removed.');}catch(e){setAvatarNotice(e instanceof Error?e.message:'Could not update picture.');}finally{setAvatarBusy(false);if(avatarFile.current)avatarFile.current.value='';}};
   const [formMode, setFormMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -272,11 +279,18 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
           ) : accountEmail ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
-                <UserRound size={18} style={{ color: 'var(--accent)' }} />
+                <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full" style={{background:'var(--bg-tertiary)',color:'var(--accent)'}}>{profileAvatar?<img src={profileAvatar} alt="Your profile picture" className="h-full w-full object-cover"/>:<UserRound size={23}/>}</div>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold">{accountEmail}</div>
                   <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>Signed in — chats and settings sync across devices.</div>
                 </div>
+              </div>
+              <div className="rounded-xl border p-3 space-y-2" style={{borderColor:'var(--border)'}}>
+                <div className="text-sm font-semibold">Profile picture</div>
+                <p className="text-xs opacity-70">Shown beside your messages. Automatically cropped to a square and saved to your account.</p>
+                <input ref={avatarFile} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden" onChange={e=>{const file=e.target.files?.[0];if(file)void changeAvatar(file);}}/>
+                <div className="flex flex-wrap gap-2"><button className="btn-primary" disabled={avatarBusy} onClick={()=>avatarFile.current?.click()}>{avatarBusy?'Saving…':profileAvatar?'Change picture':'Upload picture'}</button>{profileAvatar&&<button className="btn-ghost" disabled={avatarBusy} onClick={()=>void changeAvatar(null)}>Remove</button>}</div>
+                {avatarNotice&&<p role="status" className="text-xs">{avatarNotice}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
