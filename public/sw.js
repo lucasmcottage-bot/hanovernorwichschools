@@ -1,4 +1,4 @@
-const CACHE = 'nexus-shell-v4';
+const CACHE = 'nexus-shell-v5';
 const BASE = new URL(self.registration.scope).pathname;
 async function cacheShell(){
  const cache=await caches.open(CACHE);

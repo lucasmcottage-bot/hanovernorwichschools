@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#212121",
-  "theme_color": "#10a37f",
+  "theme_color": "#212121",
   "icons": [
     {
       "src": "./nexus-icon.svg",

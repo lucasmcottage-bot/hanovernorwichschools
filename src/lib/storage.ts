@@ -28,7 +28,7 @@ export function loadSettings(): Settings {
   return {
     theme: ALL_THEME_IDS.includes(s.theme as ThemeMode)
       ? (s.theme as ThemeMode)
-      : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      : 'dark',
     layout: deviceLayout === 'phone' || deviceLayout === 'laptop' ? deviceLayout : 'auto',
     folders: Array.isArray(s.folders) ? s.folders.filter(f => typeof f === 'string') : [],
     complexity: s.complexity === 'simple' || s.complexity === 'detailed' ? s.complexity : 'normal',

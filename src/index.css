@@ -22,22 +22,7 @@
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   }
 
-  html.dark{
-    --bg: #101010;
-    --bg-secondary: #111111;
-    --bg-tertiary: #202020;
-    --surface: #191919;
-    --sidebar: #0b0b0b;
-    --border: #303030;
-    --text: #ececec;
-    --text-secondary: #a3a3a8;
-    --accent: #19c69a;
-    --accent-hover: #15ab84;
-    --accent-text: #08120f;
-    --danger: #ff5c57;
-    --bubble-user: #2b2b2b;
-    --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  }
+  html.dark{--bg:#212121;--bg-secondary:#181818;--bg-tertiary:#303030;--surface:#303030;--sidebar:#181818;--border:#424242;--text:#ececec;--text-secondary:#b4b4b4;--accent:#ffffff;--accent-hover:#d9d9d9;--accent-text:#0d0d0d;--danger:#ff6961;--bubble-user:#303030;--shadow:0 2px 12px #0003;}
 
   html.theme-christmas{
     --bg: #0d1f14;
@@ -472,8 +457,8 @@ html.theme-sunset{ --bg:#28191e; --bg-secondary:#201218; --bg-tertiary:#492a30; 
 }
 
 /* Explicit dark workspace background, separate from the sidebar and cards. */
-html.dark .nexus-scenery { background-color: #101010 !important; background-image: none; }
-html.dark .scenery-main { background-color: #101010; background-image: none; }
+html.dark .nexus-scenery { background-color: #212121 !important; background-image: none; }
+html.dark .scenery-main { background-color: #212121; background-image: none; }
 
 /* Device layouts and iOS safe-area / keyboard support. */
 .nexus-app { height:100vh; height:100dvh; height:var(--nexus-viewport-height,100dvh); padding-top:env(safe-area-inset-top,0px); padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); box-sizing:border-box; }
@@ -887,3 +872,5 @@ html.theme-thunderstorm{--bg:#0e1729;--bg-secondary:#142136;--bg-tertiary:#293b5
 .nexus-hover-tooltip{position:fixed;z-index:99999;max-width:calc(100vw - 24px);padding:6px 10px;border-radius:7px;background:#202124;color:#f8fafc;border:1px solid #ffffff12;box-shadow:0 3px 12px #0003;font:500 12px/1.4 system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:nexus-tooltip-in 100ms ease-out both}@keyframes nexus-tooltip-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.nexus-hover-tooltip{animation:none}}
 
 .nexus-hover-tooltip{border-radius:9px;padding:7px 11px;background:#202124;color:#fff;border:0;box-shadow:0 4px 14px #0003;font-size:12px;animation-duration:80ms}.nexus-hover-tooltip::before{content:"";position:absolute;left:50%;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px}.nexus-hover-tooltip.below::before{top:-3px}.nexus-hover-tooltip.above::before{bottom:-3px}
+
+html.dark .nexus-scenery,html.dark .scenery-main{background-image:none!important;background-color:var(--bg)!important}html.dark .scenery-art{display:none}html.dark .nexus-hover-tooltip{background:#0d0d0d;color:#fff}

@@ -10,7 +10,7 @@ try {
   if (raw) {
     const s = JSON.parse(raw);
     applyTheme(document.documentElement,s?.theme);
-  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  } else {
     applyTheme(document.documentElement,'dark');
   }
 } catch {

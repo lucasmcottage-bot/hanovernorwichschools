@@ -144,7 +144,10 @@ export default function App() {
   // Apply theme class to <html>
   useEffect(() => {
     const root = document.documentElement;
-    applyTheme(root,settings.theme);
+    const media=window.matchMedia('(prefers-color-scheme: dark)');
+    const updateTheme=()=>{applyTheme(root,settings.theme);if(settings.accentColor!=='auto')root.style.setProperty('--accent',settings.accentColor);};
+    updateTheme();
+    if(settings.theme==='auto')media.addEventListener('change',updateTheme);
     root.classList.toggle('no-animations', !settings.animations);
     root.dataset.font = settings.fontFamily;
     root.dataset.fontSize = settings.fontSize;
@@ -152,6 +155,7 @@ export default function App() {
     root.style.setProperty('--user-text-color', settings.textColor === 'auto' ? 'var(--text)' : settings.textColor);
     if (settings.accentColor !== 'auto') root.style.setProperty('--accent', settings.accentColor);
 
+    return ()=>media.removeEventListener('change',updateTheme);
   }, [settings]);
 
   useEffect(() => {
@@ -367,7 +371,7 @@ export default function App() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, black, transparent 85%)' }} />
         <div className="rise-in relative w-full max-w-[380px]">
           <div className="mb-9 flex flex-col items-center text-center">
-            <div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4" style={{ boxShadow: '0 0 48px #10a37f22' }}><NexusLogo size={52} /></div>
+            <div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4" style={{ boxShadow: '0 0 48px #ffffff14' }}><NexusLogo size={52} /></div>
             <h1 className="text-4xl font-bold tracking-tight text-white">Nexus</h1>
             <p className="mt-2 text-sm text-white/50">Your AI workspace.</p>
           </div>
@@ -631,6 +635,7 @@ function Spookfall() {
 }
 
 function Scenery({theme}:{theme:Settings['theme']}){
+ if(theme==='auto')return null;
  if(!['light','dark','christmas','halloween','ocean','rose','midnight','forest','sunset'].includes(theme))return <div className="scenery-art nexus-custom-scenery" aria-hidden="true"><ThemeArtwork theme={theme}/></div>;
  const trees=(color:string,positions:number[])=>positions.map((x,i)=>{const h=90+(i*47)%150;return <g key={x} transform={`translate(${x} 420) scale(${h/180})`} fill={color}><path d="M-7 0V-30H7V0Z"/><path d="M0 -180L-40 -110H-22L-58 -65H-33L-76 -15H76L33 -65H58L22 -110H40Z"/>{theme==='christmas'&&<g fill="#e5c66d"><circle cx="-14" cy="-92" r="3"/><circle cx="24" cy="-47" r="4"/><circle cx="-34" cy="-30" r="3"/><path d="M0 -190l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></g>}</g>});
  return <div aria-hidden="true" className="scenery-art"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
