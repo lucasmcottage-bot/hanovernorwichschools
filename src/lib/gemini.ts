@@ -27,11 +27,12 @@ function toContents(
     .filter((m) => !m.error)
     .map((m) => {
       const parts: ({ text: string } | { inlineData: { mimeType: string; data: string } })[] = [];
-      let text = m.content || '(see attachments)';
+      let text = typeof m.content === 'string' && m.content.trim() ? m.content : '(see attachments)';
       if (m.attachments?.length) {
         const textParts: string[] = [];
         const inline: { mimeType: string; data: string }[] = [];
         for (const a of m.attachments) {
+          if (!a || typeof a.data !== 'string') continue;
           if (TEXTUAL.has(a.kind)) {
             textParts.push(`--- Attached file: ${a.name} ---\n${a.data}\n--- End of ${a.name} ---`);
           } else if (a.kind === 'image' || a.kind === 'video') {
@@ -41,7 +42,7 @@ function toContents(
         }
         text = [text, ...textParts].filter(Boolean).join('\n\n');
         parts.push({ text });
-        for (const i of inline) parts.push({ inlineData: i });
+        for (const i of inline.slice(0, 7)) parts.push({ inlineData: i });
       } else {
         parts.push({ text });
       }
@@ -78,7 +79,7 @@ export async function buildMemorySummary(
   const lines: string[] = [];
   for (const conv of others) {
     const texts = conv.messages
-      .filter((m) => !m.error && m.content.trim())
+      .filter((m) => !m.error && typeof m.content === 'string' && m.content.trim())
       .slice(-4)
       .map((m) => `${m.role === 'user' ? 'User' : 'Nexus'}: ${m.content.slice(0, 300)}`);
     if (texts.length) lines.push(`[${conv.title}]\n${texts.join('\n')}`);
@@ -114,7 +115,7 @@ export async function streamChat(
   const res = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ contents: boundedContents(history), complexity, memory: memory?.slice(0,6000) }),
+    body: JSON.stringify({ contents: boundedContents(history), complexity: ['simple', 'normal', 'detailed'].includes(complexity) ? complexity : 'normal', memory: memory?.slice(0,6000) }),
     signal,
   });
 
