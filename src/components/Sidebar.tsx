@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Sun, Cloud, CloudRain, CloudSnow, CloudFog, CloudLightning, Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
+  Languages, Sun, Cloud, CloudRain, CloudSnow, CloudFog, CloudLightning, Plus, MessageSquare, Settings, Trash2, Pencil, Check, X, Snowflake, Pin, Folder, FolderPlus, MoreHorizontal, ChevronRight, ChevronDown,
 } from 'lucide-react';
 import type { Conversation, ThemeMode } from '../types';
 import NexusLogo from './NexusLogo';
@@ -14,13 +14,13 @@ interface Props {
   onRemoveFolder: (name: string) => void;
   onMove: (id: string, folder?: string) => void;
   onPin: (id: string) => void;
-  view: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school';
+  view: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school' | 'translator';
   theme: ThemeMode;
   onSelect: (id: string) => void;
   onNewChat: () => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
-  onNavigate: (view: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school') => void;
+  onNavigate: (view: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school' | 'translator') => void;
   onClose: () => void;
 }
 
@@ -86,7 +86,7 @@ export default function Sidebar({
     setEditingId(null);
   };
 
-  const navItem = (v: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school', icon: React.ReactNode, label: string) => (
+  const navItem = (v: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school' | 'translator', icon: React.ReactNode, label: string) => (
     <button
       onClick={() => { onNavigate(v); onClose(); }}
       data-nexus-tooltip={label} aria-label={label} aria-current={view===v?'page':undefined}
@@ -183,11 +183,12 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="Workspace tools" className="nexus-sidebar-tools grid grid-cols-5 gap-1 px-3 py-2">
+      <nav aria-label="Workspace tools" className="nexus-sidebar-tools grid grid-cols-6 gap-1 px-3 py-2">
         {navItem('chat', <MessageSquare size={16} />, 'Chat')}
         {navItem('calculator', <CalculatorIcon />, 'Calculator')}
         {navItem('graphing', <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18M5 16l5-7 4 4 7-9"/></svg>, 'Graphing Calculator')}
         {navItem('school', <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 8l10-5 10 5-10 5zM6 10v7l6 4 6-4v-7"/></svg>, 'School')}
+        {navItem('translator', <Languages size={16} />, 'Translator')}
         {navItem('settings', <Settings size={16} />, 'Settings')}
       </nav>
 
