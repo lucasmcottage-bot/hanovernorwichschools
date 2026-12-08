@@ -152,7 +152,7 @@ const GUIDES: [string,[string,string][]][] = [
     [
       [
         "Themes",
-        "Choose from nine featured themes or open the gallery to browse all 31 themes."
+        "Choose from nine featured themes or open the gallery to browse all 32 themes."
       ],
       [
         "Text and accessibility",
@@ -235,7 +235,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
     }
   };
 
-  if(themeGallery)return <div className="nexus-theme-gallery h-full overflow-y-auto px-3 py-4 md:px-8"><div className="mx-auto max-w-4xl space-y-4"><header className="flex items-center justify-between gap-2"><div><button className="btn-ghost !px-0" onClick={()=>setThemeGallery(false)}>← Settings</button><h1 className="text-2xl font-bold">Theme gallery</h1><p className="text-sm opacity-70">31 themes · choose your own atmosphere</p></div></header><input className="input-base" style={{fontSize:16}} placeholder="Search themes…" value={themeSearch} onChange={e=>setThemeSearch(e.target.value)}/><div className="flex flex-wrap gap-2">{['All','Classic','Nature','Space','Digital','Studio'].map(category=><button key={category} className="rounded-full border px-3 py-2 text-xs font-semibold" aria-pressed={themeCategory===category} style={{borderColor:themeCategory===category?'var(--accent)':'var(--border)',color:themeCategory===category?'var(--accent)':'var(--text)'}} onClick={()=>setThemeCategory(category)}>{category}</button>)}</div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{THEME_GALLERY.filter(t=>(themeCategory==='All'||themeCategory===t.category)&&[t.label,t.hint,t.category].join(' ').toLowerCase().includes(themeSearch.toLowerCase())).map(t=><button key={t.id} aria-pressed={settings.theme===t.id} onClick={()=>onChange({theme:t.id})} className="nexus-theme-tile rounded-xl border overflow-hidden text-left" style={{borderColor:settings.theme===t.id?'var(--accent)':'var(--border)'}}><div className="nexus-theme-thumbnail" style={{background:t.bg,color:t.accent}}><ThemeArtwork theme={t.id}/><div className="nexus-theme-mini" style={{background:t.surface,color:t.accent}}><span/><span/><span/></div>{settings.theme===t.id&&<span className="nexus-theme-check" aria-label="Selected">✓</span>}</div><div className="p-2"><p className="text-sm font-semibold">{t.label}</p><p className="text-xs opacity-70">{t.hint}</p></div></button>)}</div></div></div>;
+  if(themeGallery)return <div className="nexus-theme-gallery h-full overflow-y-auto px-3 py-4 md:px-8"><div className="mx-auto max-w-4xl space-y-4"><header className="flex items-center justify-between gap-2"><div><button className="btn-ghost !px-0" onClick={()=>setThemeGallery(false)}>← Settings</button><h1 className="text-2xl font-bold">Theme gallery</h1><p className="text-sm opacity-70">32 themes · choose your own atmosphere</p></div></header><input className="input-base" style={{fontSize:16}} placeholder="Search themes…" value={themeSearch} onChange={e=>setThemeSearch(e.target.value)}/><div className="flex flex-wrap gap-2">{['All','Classic','Nature','Space','Digital','Studio'].map(category=><button key={category} className="rounded-full border px-3 py-2 text-xs font-semibold" aria-pressed={themeCategory===category} style={{borderColor:themeCategory===category?'var(--accent)':'var(--border)',color:themeCategory===category?'var(--accent)':'var(--text)'}} onClick={()=>setThemeCategory(category)}>{category}</button>)}</div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{THEME_GALLERY.filter(t=>(themeCategory==='All'||themeCategory===t.category)&&[t.label,t.hint,t.category].join(' ').toLowerCase().includes(themeSearch.toLowerCase())).map(t=><button key={t.id} aria-pressed={settings.theme===t.id} onClick={()=>onChange({theme:t.id})} className="nexus-theme-tile rounded-xl border overflow-hidden text-left" style={{borderColor:settings.theme===t.id?'var(--accent)':'var(--border)'}}><div className="nexus-theme-thumbnail" style={{background:t.bg,color:t.accent}}><ThemeArtwork theme={t.id}/><div className="nexus-theme-mini" style={{background:t.surface,color:t.accent}}><span/><span/><span/></div>{settings.theme===t.id&&<span className="nexus-theme-check" aria-label="Selected">✓</span>}</div><div className="p-2"><p className="text-sm font-semibold">{t.label}</p><p className="text-xs opacity-70">{t.hint}</p></div></button>)}</div></div></div>;
   return (
     <div className="h-full overflow-y-auto px-4 py-6 md:px-8">
       <div className="mx-auto max-w-2xl space-y-3">
@@ -393,7 +393,7 @@ export default function SettingsView({ settings, onChange, onClearHistory, aiSta
             })}
           </div>
           {!themes.some(t=>t.id===settings.theme)&&<p className="mt-3 text-sm">Selected: <strong>{THEME_GALLERY.find(t=>t.id===settings.theme)?.label}</strong></p>}
-          <button className="btn-primary mt-3 w-full" onClick={()=>{setThemeSearch('');setThemeCategory('All');setThemeGallery(true)}}>Browse all 31 themes →</button>
+          <button className="btn-primary mt-3 w-full" onClick={()=>{setThemeSearch('');setThemeCategory('All');setThemeGallery(true)}}>Browse all 32 themes →</button>
           </div>
         </details>
 

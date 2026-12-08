@@ -874,3 +874,6 @@ html.theme-thunderstorm{--bg:#0e1729;--bg-secondary:#142136;--bg-tertiary:#293b5
 .nexus-hover-tooltip{border-radius:9px;padding:7px 11px;background:#202124;color:#fff;border:0;box-shadow:0 4px 14px #0003;font-size:12px;animation-duration:80ms}.nexus-hover-tooltip::before{content:"";position:absolute;left:50%;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px}.nexus-hover-tooltip.below::before{top:-3px}.nexus-hover-tooltip.above::before{bottom:-3px}
 
 html.dark .nexus-scenery,html.dark .scenery-main{background-image:none!important;background-color:var(--bg)!important}html.dark .scenery-art{display:none}html.dark .nexus-hover-tooltip{background:#0d0d0d;color:#fff}
+
+html.theme-eclipse{--bg:#141317;--bg-secondary:#19171c;--bg-tertiary:#352b30;--surface:#242127;--sidebar:#110f13;--border:#4b3c41;--text:#faf4ee;--text-secondary:#c8bdb7;--accent:#ffd19c;--accent-hover:#ffe3c2;--accent-text:#241712;--danger:#ff849b;--bubble-user:#392e32;--shadow:0 2px 12px #0005;}
+.theme-eclipse .nexus-scenery{background-image:radial-gradient(ellipse at 85% 20%,#bc794d18,transparent 58%)}.theme-eclipse .nexus-custom-scenery{opacity:.22}

@@ -1,4 +1,4 @@
-export type ThemeMode = 'auto' | 'light' | 'dark' | 'christmas' | 'halloween' | 'ocean' | 'rose' | 'midnight' | 'forest' | 'sunset' | 'aurora' | 'alpine' | 'sakura' | 'desert' | 'rain' | 'autumn' | 'deepsea' | 'volcano' | 'galaxy' | 'saturn' | 'lunar' | 'nebula' | 'cyberpunk' | 'matrix' | 'blueprint' | 'retro' | 'paper' | 'coffee' | 'glass' | 'obsidian' | 'thunderstorm';
+export type ThemeMode = 'auto' | 'light' | 'dark' | 'christmas' | 'halloween' | 'ocean' | 'rose' | 'midnight' | 'forest' | 'sunset' | 'aurora' | 'alpine' | 'sakura' | 'desert' | 'rain' | 'autumn' | 'deepsea' | 'volcano' | 'galaxy' | 'saturn' | 'lunar' | 'nebula' | 'cyberpunk' | 'matrix' | 'blueprint' | 'retro' | 'paper' | 'coffee' | 'glass' | 'obsidian' | 'thunderstorm' | 'eclipse';
 export type Complexity = 'simple' | 'normal' | 'detailed';
 
 export interface Attachment {
