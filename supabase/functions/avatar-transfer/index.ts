@@ -23,8 +23,10 @@ Deno.serve(async(req)=>{
    const rows=await res.json();return rows.length===1?reply(200,{ok:true}):reply(410,{error:'Code expired or already used'});
   }
   const bearer=typeof data.sessionToken==='string'&&data.sessionToken.length<8192?'Bearer '+data.sessionToken:req.headers.get('Authorization')||'';
-  const userRes=await fetch(base+'/auth/v1/user',{headers:{apikey:'sb_publishable_RbScKTvgbIN0mc_5kPTXgA_CcAchinM',Authorization:bearer}});
-  if(!userRes.ok)return reply(401,{error:'Sign in first'});
+  const jwt=bearer.replace(/^Bearer\s+/i,'');
+  if(!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jwt))return reply(401,{error:'Account session missing. Refresh the page and try again.'});
+  const userRes=await fetch(base+'/auth/v1/user',{headers:{apikey:Deno.env.get('SUPABASE_ANON_KEY')||'',Authorization:'Bearer '+jwt}});
+  if(!userRes.ok)return reply(401,{error:'Account session rejected. Sign in again.'});
   const user=await userRes.json();if(!/^[a-f0-9-]{36}$/i.test(user.id||''))return reply(401,{error:'Sign in first'});
   const own='&owner_id=eq.'+user.id;
   if(data.action==='create'){
