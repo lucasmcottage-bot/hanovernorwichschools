@@ -2,6 +2,7 @@ import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { Menu, Snowflake, Loader2, Ghost, LockKeyhole, ArrowRight, Eye, EyeOff, Search, NotebookPen, PanelsTopLeft, Maximize, MessageSquare, Calculator as CalculatorGlyph, ChartNoAxesCombined, GraduationCap, Settings as SettingsGlyph } from 'lucide-react';
 import NexusLogo from './components/NexusLogo';
 import Sidebar from './components/Sidebar';
+import type {ToolLaunch,ToolSuggestion} from './lib/toolSuggestions';
 import WorkspaceTooltip from './components/WorkspaceTooltip';
 import AccountChooser from './components/AccountChooser';
 import ChatView from './components/ChatView';
@@ -89,6 +90,8 @@ export default function App() {
   const [notes,setNotes]=useState(()=>{try{return localStorage.getItem('nexus:notes')||'';}catch{return '';}});
   useEffect(()=>{try{localStorage.setItem('nexus:notes',notes);}catch{}},[notes]);
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setSearch('');}if(e.key==='Escape'){setCommandOpen(false);setNotesOpen(false);setGraphFocus(false);setSidebarOpen(false);}if((e.ctrlKey||e.metaKey)&&e.shiftKey&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();setView((['chat','calculator','graphing','settings'] as View[])[Number(e.code.slice(-1))-1]);setCommandOpen(false);setSidebarOpen(false);setGraphFocus(false);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+  const [toolLaunch,setToolLaunch]=useState<ToolLaunch|null>(null);
+  const launchTool=(suggestion:ToolSuggestion)=>{setToolLaunch({...suggestion,id:crypto.randomUUID()});setSplit(false);navigate(suggestion.view);};
   const navigate=(v:View)=>{setView(v);if(v==='calculator'||v==='graphing')setVisitedTools(t=>({...t,[v]:true}));setCommandOpen(false);setSidebarOpen(false);setGraphFocus(false);};
   const openChat=(id:string)=>{setTemporary(null);setActiveId(id);setWorkspaceTabs(t=>t.includes(id)?t:[...t,id].slice(-8));navigate('chat');};
   const [aiStatus, setAiStatus] = useState<'checking' | 'ok' | 'no-key' | 'error'>(isConfigured() ? 'checking' : 'no-key');
@@ -514,9 +517,9 @@ export default function App() {
 
         {!drawerLayout&&<div className="nexus-workspace-tabs">{workspaceTabs.filter(id=>conversations.some(c=>c.id===id)).map(id=><div key={id} className={active?.id===id&&view==='chat'?'selected':''}><button title={conversations.find(c=>c.id===id)?.title} onClick={()=>openChat(id)}>{conversations.find(c=>c.id===id)?.title}</button><button aria-label="Close workspace tab" onClick={()=>{const remaining=workspaceTabs.filter(x=>x!==id&&conversations.some(c=>c.id===x));setWorkspaceTabs(remaining);if(active?.id===id){if(remaining.length)openChat(remaining[remaining.length-1]);else navigate('calculator');}}}>×</button></div>)}<button onClick={()=>navigate('calculator')}>Calculator</button><button onClick={()=>navigate('graphing')}>Graph</button></div>}
         <div className={"nexus-workspace-content min-h-0 flex-1 "+(splitVisible?"nexus-split":"")}>
-          {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout}/></div>}
-          {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphWorkspace phoneLayout={phoneLayout} active={view==='graphing'}/></div>}
-          {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity} phoneLayout={phoneLayout}/></div>}
+          {(visitedTools.calculator||view==='calculator'||splitVisible)&&<div className="nexus-preserved-tool" hidden={view!=='calculator'&&!splitVisible}><Calculator phoneLayout={phoneLayout} launch={toolLaunch?.view==='calculator'?toolLaunch:undefined}/></div>}
+          {(visitedTools.graphing||view==='graphing')&&<div className="nexus-preserved-tool" hidden={view!=='graphing'}><GraphWorkspace phoneLayout={phoneLayout} active={view==='graphing'} launch={toolLaunch?.view==='graphing'?toolLaunch:undefined}/></div>}
+          {view==='school'&&<div className="nexus-view-enter min-h-0 flex-1"><SchoolView complexity={settings.complexity} phoneLayout={phoneLayout} launch={toolLaunch?.view==='school'?toolLaunch:undefined}/></div>}
           {view==='settings'||view==='chat'?<div key={view} className="nexus-view-enter min-h-0 flex-1">{view === 'settings' ? (
             <SettingsView
               phoneLayout={phoneLayout}
@@ -549,6 +552,7 @@ export default function App() {
               allConversations={temporary?[]:conversations}
               temporary={Boolean(temporary)}
               onNavigate={navigate}
+              onLaunchTool={launchTool}
               onBranch={(messages)=>{const c={...newConversation(),title:'Chat branch',messages};setConversations(old=>[c,...old]);openChat(c.id);}}
               onGenerateTitle={async(id,messages,title)=>{if(!titleBatch.current)await generateTitle(id,messages,title);}}
               onUpdateMessages={updateMessages}

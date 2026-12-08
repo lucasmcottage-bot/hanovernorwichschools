@@ -81,7 +81,7 @@ function keyStyle(tone: Key['tone']): React.CSSProperties {
   }
 }
 
-export default function Calculator({ initialExpr, phoneLayout=false }: { initialExpr?: string; phoneLayout?:boolean }) {
+export default function Calculator({ initialExpr, phoneLayout=false, launch }: { initialExpr?: string; phoneLayout?:boolean; launch?:import('../lib/toolSuggestions').ToolLaunch }) {
   const [input, setInput] = useState(()=>{try{return initialExpr??sessionStorage.getItem("nexus:calculator-input")??"";}catch{return initialExpr??"";}});
   useEffect(()=>{try{sessionStorage.setItem("nexus:calculator-input",input);}catch{}},[input]);
   const [angle, setAngle] = useState<AngleMode>('deg');
@@ -117,6 +117,7 @@ export default function Calculator({ initialExpr, phoneLayout=false }: { initial
     if (initialExpr !== undefined) setInput(initialExpr);
   }, [initialExpr]);
 
+  useEffect(()=>{if(launch?.calculatorExpression){setInput(launch.calculatorExpression);setFinished(false);setError('');}},[launch?.id]);
   const liveResult = useMemo(() => {
     if (!input.trim() || /[=]$/.test(input)) return null;
     const r = tryEvaluate(input, angle);

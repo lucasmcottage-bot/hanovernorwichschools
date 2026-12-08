@@ -30,11 +30,13 @@ function MathPreview({value}:{value:string}){
  const parts=s.split(/(sqrt\([^()]*\)|\^\([^()]*\)|\^-?\d+)/g);return parts.map((p,i)=>p.startsWith('sqrt(')?<span key={i}>√<span className="border-t">{render(p.slice(5,-1),depth+1)}</span></span>:p.startsWith('^')?<sup key={i}>{render(p.slice(1).replace(/^\((.*)\)$/,'$1'),depth+1)}</sup>:<span key={i}>{p.replace(/\bpi\b/g,'π').replace(/\*/g,'·')}</span>);};return <span className="font-serif text-xl break-all">{render(value)}</span>;
 }
 
-export default function Calculator({initialExpr,phoneLayout=false,active:workspaceActive=true}:{initialExpr?:string;phoneLayout?:boolean;active?:boolean}){
+export default function Calculator({initialExpr,phoneLayout=false,active:workspaceActive=true,launch}:{initialExpr?:string;phoneLayout?:boolean;active?:boolean;launch?:import('../lib/toolSuggestions').ToolLaunch}){
  const [rows,setRows]=useState<Expr[]>(()=>initialExpr?[make(initialExpr)]:initial());
  const [past,setPast]=useState<Expr[][]>([]),[future,setFuture]=useState<Expr[][]>([]);
  const [angle,setAngle]=useState<AngleMode>('rad'),[grid,setGrid]=useState(true),[settings,setSettings]=useState(false),[keyboard,setKeyboard]=useState(false),[active,setActive]=useState('');
  const [aiOpen,setAiOpen]=useState(false),[aiPrompt,setAiPrompt]=useState(''),[aiAnswer,setAiAnswer]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState('');
+ const appliedLaunch=useRef('');
+ useEffect(()=>{if(!launch||appliedLaunch.current===launch.id)return;appliedLaunch.current=launch.id;if(launch.graphExpression){setRows(old=>old.some(r=>r.text===launch.graphExpression)?old:[...old.filter(r=>r.text||r.kind),make(launch.graphExpression,old.length)]);}else{setAiPrompt(launch.input);setAiOpen(true);}},[launch?.id]);
  const aiAbort=useRef<AbortController|null>(null);
  useEffect(()=>()=>aiAbort.current?.abort(),[]);
  const [images,setImages]=useState<Record<string,HTMLImageElement>>({});

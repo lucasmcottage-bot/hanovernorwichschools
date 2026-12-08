@@ -7,6 +7,8 @@ import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
 import {tryEvaluate} from '../lib/math';
 import { extractTextFromFile } from '../lib/files';
 import { MessageBubble } from './MessageBubble';
+import {suggestTool,type ToolSuggestion} from '../lib/toolSuggestions';
+import {ArrowUpRight as ToolArrow} from 'lucide-react';
 import NexusLogo from './NexusLogo';
 import { submitNexusFeedback } from '../lib/feedback';
 
@@ -20,6 +22,7 @@ interface Props {
   onClear: (id: string) => void;
   temporary?:boolean;
   onNavigate?:(v:'calculator'|'graphing'|'settings'|'chat')=>void;
+  onLaunchTool?:(suggestion:ToolSuggestion)=>void;
   onBranch?:(messages:Message[])=>void;
   onGenerateTitle?:(id:string,messages:Message[],previousTitle:string)=>Promise<void>;
 }
@@ -28,7 +31,7 @@ const WELCOME = `Welcome to **Nexus** — your AI assistant with a built-in scie
 
 Ask me anything, or open the **Calculator** tab for offline math: trigonometry, powers, roots, logarithms, memory keys and even graphing. Everything local works without internet.`;
 
-export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onBranch,onGenerateTitle }: Props) {
+export default function ChatView({ conversation, complexity, aiStatus, allConversations, onUpdateMessages, onNewChat, onClear, temporary=false,onNavigate,onLaunchTool,onBranch,onGenerateTitle }: Props) {
   const [input, setInput] = useState(()=>{try{return temporary?'':localStorage.getItem('nexus:draft:'+conversation.id)||'';}catch{return '';}});
   const [notice,setNotice]=useState('');
   const [dragging,setDragging]=useState(false);
@@ -351,7 +354,7 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
           </div>
         ) : (
           <div className="mx-auto flex max-w-3xl flex-col gap-5 pb-4">
-            {messages.map((m, i) => (
+            {messages.map((m, i) => {const previous=messages[i-1];const suggestion=m.role==='assistant'&&!m.error&&previous?.role==='user'&&!(streaming&&i===messages.length-1)?suggestTool(previous.content):null;return <div key={m.id}>
               <MessageBubble
                 key={m.id}
                 message={m}
@@ -377,7 +380,8 @@ export default function ChatView({ conversation, complexity, aiStatus, allConver
                   if (!saved) setFileError('Feedback could not be saved.');
                 } : undefined}
               />
-            ))}
+              {suggestion&&onLaunchTool&&<div className="mt-2 pl-10"><button className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors hover:bg-[var(--bg-tertiary)]" style={{borderColor:'var(--border)',color:'var(--text)',background:'var(--surface)'}} onClick={()=>onLaunchTool(suggestion)}>{suggestion.label}<ToolArrow size={15}/></button></div>}
+            </div>})}
             {!streaming&&messages.at(-1)?.role==='assistant'&&!messages.at(-1)?.error&&<div className="flex flex-wrap gap-2 pl-10">{['Explain further','Give an example','Summarize this'].map(p=><button key={p} className="rounded-full border px-3 py-1.5 text-xs" onClick={()=>setInput(p)}>{p}</button>)}</div>}
             {streaming && (
               <div className="flex items-center gap-2 px-12 text-xs" style={{ color: 'var(--text-secondary)' }}>
