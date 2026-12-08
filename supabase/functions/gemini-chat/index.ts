@@ -84,9 +84,9 @@ function isValidContents(value: unknown): value is Content[] {
 
 // Only signed-in Supabase users may use the AI endpoint. Public project keys alone
 // are not authentication; the signed-in bearer token is validated with Supabase Auth.
-async function authorizeRequest(req: Request): Promise<boolean> {
+async function authorizeRequest(req: Request, sessionToken?: string): Promise<boolean> {
   const apiKey = req.headers.get("apikey") ?? "";
-  const bearer = req.headers.get("x-nexus-session") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const bearer = sessionToken ?? req.headers.get("x-nexus-session") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const looksLikeProjectKey = apiKey.startsWith("sb_publishable_") || apiKey.startsWith("eyJ");
 
   if (!looksLikeProjectKey || !bearer) return false;
@@ -283,12 +283,6 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    if (!await authorizeRequest(req)) {
-      return new Response(JSON.stringify({ error: "Unauthorized. Refresh the page and try again.", code: "UNAUTHORIZED" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     let body: Record<string, unknown>;
     try {
       body = JSON.parse(await readLimitedBody(req));
@@ -299,6 +293,12 @@ Deno.serve(async (req: Request) => {
       }), {
         status: tooLarge ? 413 : 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!await authorizeRequest(req, typeof body?.sessionToken === "string" ? body.sessionToken : undefined)) {
+      return new Response(JSON.stringify({ error: "Unauthorized. Refresh the page and try again.", code: "UNAUTHORIZED" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
