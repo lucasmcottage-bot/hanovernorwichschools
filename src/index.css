@@ -877,3 +877,13 @@ html.dark .nexus-scenery,html.dark .scenery-main{background-image:none!important
 
 html.theme-eclipse{--bg:#141317;--bg-secondary:#19171c;--bg-tertiary:#352b30;--surface:#242127;--sidebar:#110f13;--border:#4b3c41;--text:#faf4ee;--text-secondary:#c8bdb7;--accent:#ffd19c;--accent-hover:#ffe3c2;--accent-text:#241712;--danger:#ff849b;--bubble-user:#392e32;--shadow:0 2px 12px #0005;}
 .theme-eclipse .nexus-scenery{background-image:radial-gradient(ellipse at 85% 20%,#bc794d18,transparent 58%)}.theme-eclipse .nexus-custom-scenery{opacity:.22}
+
+/* Blue chat accents for the standard dark and light palettes (including Auto). Custom palettes retain their own colors. */
+html[data-theme="dark"], html[data-theme="light"] {
+  --chat-user-bg: #2563eb;
+  --chat-user-text: #ffffff;
+  --chat-send-bg: #2563eb;
+  --chat-send-hover: #1d4ed8;
+}
+.nexus-chat-send { background-color: var(--chat-send-bg, var(--accent)); color: var(--chat-user-text, var(--accent-text)); }
+.nexus-chat-send:not(:disabled):hover { background-color: var(--chat-send-hover, var(--accent-hover)); }

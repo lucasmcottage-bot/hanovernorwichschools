@@ -442,7 +442,7 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
               </button>
             ) : (
               <button
-                className="btn-primary !px-3"
+                className="btn-primary nexus-chat-send !px-3"
                 onClick={() => send()}
                 disabled={!input.trim() && attachments.length === 0}
                 style={{ opacity: !input.trim() && attachments.length === 0 ? 0.5 : 1 }}
