@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, Send, Paperclip, X, Loader2, Eraser, FileText, Info, ChevronDown,
+  Plus, ArrowUp, Paperclip, X, Loader2, Eraser, FileText, Info, ChevronDown,
 } from 'lucide-react';
 import type { Attachment, Complexity, Conversation, Message } from '../types';
 import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
@@ -437,18 +437,18 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
               style={{ color: 'var(--text)' }}
             />
             {streaming ? (
-              <button className="btn-primary !px-3" onClick={stop} title="Stop response">
-                <X size={16} />
+              <button className="btn-primary nexus-chat-send !rounded-full !p-0 h-9 w-9 shrink-0" onClick={stop} title="Stop response" aria-label="Stop response">
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
               </button>
             ) : (
               <button
-                className="btn-primary nexus-chat-send !px-3"
+                className="btn-primary nexus-chat-send !rounded-full !p-0 h-9 w-9 shrink-0"
                 onClick={() => send()}
                 disabled={!input.trim() && attachments.length === 0}
                 style={{ opacity: !input.trim() && attachments.length === 0 ? 0.5 : 1 }}
-                title="Send"
+                title="Send" aria-label="Send message"
               >
-                <Send size={16} />
+                <ArrowUp size={20} strokeWidth={2.5} />
               </button>
             )}
           </div>
