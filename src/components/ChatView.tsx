@@ -369,7 +369,7 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
                   if (!saved) setFileError('Feedback could not be saved.');
                 } : undefined}
               />
-              {suggestion&&onLaunchTool&&<div className="mt-2 pl-10"><button className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors hover:bg-[var(--bg-tertiary)]" style={{borderColor:'var(--border)',color:'var(--text)',background:'var(--surface)'}} onClick={()=>onLaunchTool(suggestion)}>{suggestion.label}<ToolArrow size={15}/></button></div>}
+              {suggestion&&onLaunchTool&&<div className="mt-2 pl-10"><button className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition-colors hover:bg-[var(--bg-tertiary)]" style={{borderColor:'var(--border)',color:'var(--text)',background:'var(--surface)'}} onClick={()=>onLaunchTool(suggestion)}>{suggestion.label}<ToolArrow size={15}/></button></div>}
             </div>})}
             {!streaming&&messages.at(-1)?.role==='assistant'&&!messages.at(-1)?.error&&<div className="flex flex-wrap gap-2 pl-10">{['Explain further','Give an example','Summarize this'].map(p=><button key={p} className="rounded-full border px-3 py-1.5 text-xs" onClick={()=>setInput(p)}>{p}</button>)}</div>}
             {streaming && (
@@ -405,7 +405,7 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
               {attachments.map((a, i) => (
                 <span
                   key={i}
-                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs"
+                  className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs"
                   style={{ background: 'var(--bg-tertiary)' }}
                 >
                   <FileText size={12} /> {a.name}
@@ -417,7 +417,7 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
             </div>
           )}
           <div
-            className="flex items-end gap-2 rounded-2xl border px-3 py-2 transition-colors focus-within:border-[var(--accent)]"
+            className="nexus-composer-pill flex items-end gap-2 border px-3 py-2 transition-colors focus-within:border-[var(--accent)]"
             style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <input
