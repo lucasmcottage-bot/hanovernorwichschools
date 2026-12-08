@@ -38,10 +38,10 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
   };
 
   return (
-    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-white" style={{ background: 'radial-gradient(ellipse at 50% 0%, #123c32 0%, #101715 42%, #090b0b 85%)', color: '#fff', ['--text' as string]: '#fff', ['--text-secondary' as string]: '#a1aaa7', ['--surface' as string]: '#192320', ['--border' as string]: '#ffffff20', ['--bg-tertiary' as string]: '#202c28', ['--accent' as string]: '#34d399', ['--accent-text' as string]: '#07251c', ['--danger' as string]: '#f87171' }}>
+    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-white" style={{ background: 'radial-gradient(ellipse at 50% 0%, #303030 0%, #171717 42%, #0d0d0d 85%)', color: '#fff', ['--text' as string]: '#fff', ['--text-secondary' as string]: '#a3a3a3', ['--surface' as string]: '#242424', ['--border' as string]: '#ffffff20', ['--bg-tertiary' as string]: '#303030', ['--accent' as string]: '#ffffff', ['--accent-text' as string]: '#171717', ['--danger' as string]: '#f87171' }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'linear-gradient(to bottom, black, transparent 85%)' }} />
       <div className="rise-in relative w-full max-w-[380px]">
-        <div className="mb-9 flex flex-col items-center text-center"><div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4" style={{ boxShadow: '0 0 48px #10a37f22' }}><NexusLogo size={52} /></div><h1 className="text-4xl font-bold tracking-tight text-white">Nexus</h1><p className="mt-2 text-sm text-white/50">Your AI workspace.</p></div>
+        <div className="mb-9 flex flex-col items-center text-center"><div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4" style={{ boxShadow: '0 0 48px #ffffff14' }}><NexusLogo size={52} color="#ffffff" /></div><h1 className="text-4xl font-bold tracking-tight text-white">Nexus</h1><p className="mt-2 text-sm text-white/50">Your AI workspace.</p></div>
       <div
         className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-center sm:p-8"
         style={{ boxShadow: '0 24px 80px #0006', backdropFilter: 'blur(20px)' }}
@@ -100,7 +100,7 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-white outline-none placeholder:text-white/30 focus:border-emerald-400"
+                className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-white outline-none placeholder:text-white/30 focus:border-white/70"
                 aria-label="Email address"
               />
               <input
@@ -111,7 +111,7 @@ export default function AccountChooser({ onSignedIn, onGuest }: Props) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
-                className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-white outline-none placeholder:text-white/30 focus:border-emerald-400"
+                className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-white outline-none placeholder:text-white/30 focus:border-white/70"
                 aria-label="Password"
               />
               {error && (
