@@ -68,10 +68,10 @@ export function MessageBubble({ message, profileAvatar, streaming, onRegenerate,
         )}
 
         <div
-          className="rounded-2xl px-4 py-3 text-sm"
+          className={isUser ? "rounded-2xl px-4 py-3 text-sm" : "min-w-0 max-w-full py-2 text-sm"}
           style={isUser
             ? { background: 'var(--bubble-user)', color: 'var(--text)' }
-            : { background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)' }}
+            : { color: 'var(--text)' }}
         >
           {message.error ? (
             <div className="flex items-start gap-2">
