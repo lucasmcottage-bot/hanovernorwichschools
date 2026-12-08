@@ -89,7 +89,7 @@ export default function Sidebar({
   const navItem = (v: 'chat' | 'calculator' | 'graphing' | 'settings' | 'school', icon: React.ReactNode, label: string) => (
     <button
       onClick={() => { onNavigate(v); onClose(); }}
-      title={label} aria-label={label} aria-current={view===v?'page':undefined}
+      data-nexus-tooltip={label} aria-label={label} aria-current={view===v?'page':undefined}
       className="nexus-sidebar-tool flex min-w-0 items-center justify-center rounded-xl transition-colors"
       style={view === v
         ? { background: 'var(--bg-tertiary)', color: 'var(--text)' }
@@ -193,7 +193,7 @@ export default function Sidebar({
       </nav>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        <div className="flex items-center justify-between px-2 pb-1"><p className="text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Chats</p><button className="btn-ghost p-1.5" title="New folder" aria-label="New folder" onClick={createFolder}><FolderPlus size={17}/></button></div>
+        <div className="flex items-center justify-between px-2 pb-1"><p className="text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Chats</p><button className="btn-ghost p-1.5" data-nexus-tooltip="New folder" aria-label="New folder" onClick={createFolder}><FolderPlus size={17}/></button></div>
         {sorted.some(c => c.pinned) && <><p className="px-2 py-2 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Pinned</p><ul>{sorted.filter(c => c.pinned).map(renderChat)}</ul></>}
         {allFolders.map(f => <div key={f} className="mb-2">
           <div className="flex items-center"><button className="btn-ghost min-w-0 flex-1 justify-start" onClick={() => setCollapsed(cs => cs.includes(f) ? cs.filter(x => x !== f) : [...cs,f])}>{collapsed.includes(f) ? <ChevronRight size={13}/> : <ChevronDown size={13}/>}<Folder size={15}/><span className="truncate">{f}</span></button><button className="btn-ghost p-1" title="Remove folder (keep chats)" onClick={() => {if(window.confirm('Remove folder? Chats will be kept.')) onRemoveFolder(f);}}><X size={13}/></button></div>

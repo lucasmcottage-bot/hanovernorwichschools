@@ -883,3 +883,5 @@ html.theme-thunderstorm{--bg:#0e1729;--bg-secondary:#142136;--bg-tertiary:#293b5
 
 /* Compact workspace navigation. Keep tool names accessible through titles and ARIA. */
 .nexus-sidebar-tools .nexus-sidebar-tool{height:40px;padding:0;min-width:0}.nexus-sidebar-tool svg{width:19px;height:19px}.nexus-sidebar-tool:focus-visible,.nexus-phone-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.nexus-sidebar-tools .nexus-sidebar-tool[aria-current=page]{color:var(--accent)!important}.nexus-bottom-nav .nexus-phone-tab{justify-content:center;min-height:44px}.nexus-bottom-nav .nexus-bottom-icon{display:grid;place-items:center}.nexus-workspace-bar .btn-ghost{padding:.5rem .65rem}
+
+.nexus-hover-tooltip{position:fixed;z-index:99999;max-width:calc(100vw - 24px);padding:6px 10px;border-radius:7px;background:#202124;color:#f8fafc;border:1px solid #ffffff12;box-shadow:0 3px 12px #0003;font:500 12px/1.4 system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:nexus-tooltip-in 100ms ease-out both}@keyframes nexus-tooltip-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.nexus-hover-tooltip{animation:none}}
