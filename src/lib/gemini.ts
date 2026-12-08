@@ -109,7 +109,8 @@ export async function streamChat(
   const accessToken = sessionData.session?.access_token ?? SUPABASE_ANON_KEY;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${accessToken}`,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    ...(sessionData.session ? { 'X-Nexus-Session': accessToken } : {}),
     Apikey: SUPABASE_ANON_KEY ?? '',
   };
   const res = await fetch(url, {
