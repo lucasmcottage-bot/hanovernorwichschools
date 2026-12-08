@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, ArrowUp, Paperclip, X, Loader2, Eraser, FileText, Info, ChevronDown,
+  Plus, ArrowUp, Paperclip, X, Loader2, Eraser, FileText, Info, ChevronDown, Mic, Globe, Calculator, ChartNoAxesCombined, BookOpen, ListChecks, Layers, Pencil,
 } from 'lucide-react';
 import type { Attachment, Complexity, Conversation, Message } from '../types';
 import { streamChat, ApiError, buildMemorySummary } from '../lib/gemini';
@@ -54,6 +54,19 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
   const fileRef = useRef<HTMLInputElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
+  const [toolsOpen,setToolsOpen]=useState(false);
+  const toolsRef=useRef<HTMLDivElement>(null);
+  const toolsButton=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!toolsOpen)return;
+    const outside=(e:PointerEvent)=>{if(!toolsRef.current?.contains(e.target as Node))setToolsOpen(false);};
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setToolsOpen(false);toolsButton.current?.focus();}};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('keydown',key);
+    return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};
+  },[toolsOpen]);
+  useEffect(()=>{setToolsOpen(false);},[conversation.id,streaming]);
+  const choosePrompt=(prefix:string)=>{setToolsOpen(false);setInput(v=>prefix+v);taRef.current?.focus();};
   const messages = conversation.messages;
   const lastMessageContent = messages[messages.length - 1]?.content;
   const attemptedTitle=useRef(new Set<string>());
@@ -415,15 +428,19 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
               className="hidden"
               onChange={(e) => handleFiles(e.target.files)}
             />
-            <button
-              className="btn-ghost p-2"
-              onClick={() => fileRef.current?.click()}
-              disabled={fileBusy || streaming}
-              title="Attach files"
-            >
-              {fileBusy ? <Loader2 size={18} className="spinner" /> : <Paperclip size={18} />}
-            </button>
-            <button className="btn-ghost text-xs" onClick={voice} title="Voice input">Mic</button>
+            <div className="relative shrink-0 self-end" ref={toolsRef}>
+              <button ref={toolsButton} type="button" className="btn-ghost flex h-9 w-9 items-center justify-center !rounded-full !p-0" onClick={()=>setToolsOpen(v=>!v)} disabled={fileBusy||streaming} aria-label="Add chat tools" aria-expanded={toolsOpen} aria-controls="nexus-composer-tools" title="Add chat tools">
+                {fileBusy?<Loader2 size={18} className="spinner"/>:<Plus size={22} strokeWidth={1.8}/>}
+              </button>
+              {toolsOpen&&<div id="nexus-composer-tools" className="absolute bottom-full left-0 z-50 mb-2 w-60 max-w-[calc(100vw-48px)] max-h-[min(360px,45vh)] overflow-y-auto rounded-2xl border p-1.5 shadow-xl" style={{background:'var(--surface)',borderColor:'var(--border)',color:'var(--text)'}}>
+                <div className="px-3 py-1.5 text-xs font-semibold" style={{color:'var(--text-secondary)'}}>Add to chat</div>
+                <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--bg-tertiary)]" onClick={()=>{setToolsOpen(false);fileRef.current?.click();}}><Paperclip size={17}/> Add photos & files</button>
+                <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--bg-tertiary)]" onClick={()=>{setToolsOpen(false);voice();}}><Mic size={17}/> Voice input</button>
+                <div className="my-1 border-t" style={{borderColor:'var(--border)'}}/>
+                {([{icon:Globe,label:'Research',prefix:'Research this topic: '},{icon:BookOpen,label:'Summarize',prefix:'Summarize: '},{icon:Pencil,label:'Writing help',prefix:'Help me write: '},{icon:ListChecks,label:'Practice quiz',prefix:'/quiz '},{icon:Layers,label:'Flashcards',prefix:'/flashcards '},{icon:Calculator,label:'Calculate',prefix:'/calculate '}] as const).map(({icon:Icon,label,prefix})=><button key={label} type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--bg-tertiary)]" onClick={()=>choosePrompt(prefix)}><Icon size={17}/>{label}</button>)}
+                <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--bg-tertiary)]" onClick={()=>{setToolsOpen(false);onNavigate?.('graphing');}}><ChartNoAxesCombined size={17}/> Graphing calculator</button>
+              </div>}
+            </div>
             <textarea
               ref={taRef}
               value={input}
@@ -432,8 +449,8 @@ export default function ChatView({ conversation, profileAvatar, complexity, aiSt
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
               }}
               rows={1}
-              placeholder="Ask anything… (Shift+Enter for a new line)"
-              className="min-w-0 max-h-44 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
+              placeholder="ask Nexus"
+              aria-label="ask Nexus" className="min-w-0 max-h-44 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
               style={{ color: 'var(--text)' }}
             />
             {streaming ? (
